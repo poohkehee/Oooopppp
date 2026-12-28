@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SUTStructor Web Pro</title>
+<style>
+  :root {
+    --header-bg: #1e293b;
+    --header-text: #f8fafc;
+    --ribbon-bg: #f1f5f9;
+    --ribbon-border: #cbd5e1;
+    --btn-hover: #e2e8f0;
+    --btn-active: #dbeafe;
+    --btn-active-border: #3b82f6;
+    --filter-bg: #f8fafc;
+    --canvas-bg: #ffffff;
+    --grid-line: #f1f5f9;
+    --status-bg: #1e293b;
+    --accent: #2563eb;
+    --success: #16a34a;
+    --danger: #dc2626;
+    --text-main: #0f172a;
+    --text-muted: #475569;
+    --member-color: #1e293b;
+  }
+
+  body.dark {
+    --header-bg: #0f172a;
+    --ribbon-bg: #1e293b;
+    --ribbon-border: #334155;
+    --btn-hover: #334155;
+    --btn-active: #1d4ed8;
+    --btn-active-border: #60a5fa;
+    --filter-bg: #0f172a;
+    --canvas-bg: #0b1120;
+    --grid-line: #1e293b;
+    --status-bg: #0f172a;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --member-color: #e2e8f0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Sarabun", sans-serif;
+    background: var(--canvas-bg);
+    color: var(--text-main);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* 1. Top Header Bar */
+  header {
+    background: var(--header-bg);
+    color: var(--header-text);
+    height: 44px;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .header-left, .header-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .brand {
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.3px;
+    margin-right: 10px;
+    white-space: nowrap;
+  }
+  .h-btn {
+    background: #334155;
+    color: #f1f5f9;
+    border: 1px solid #475569;
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .h-btn:hover { background: #475569; }
+  .h-btn.analyze {
+    background: var(--success);
+    border-color: #15803d;
+    font-weight: 600;
+    padding: 4px 12px;
+  }
+  .h-btn.analyze:hover { background: #15803d; }
+
+  /* 2. Ribbon Toolbar */
+  nav.ribbon-bar {
+    background: var(--ribbon-bg);
+    border-bottom: 1px solid var(--ribbon-border);
+    padding: 4px 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    flex-shrink: 0;
+  }
+  .rib-group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-right: 8px;
+    border-right: 1px solid var(--ribbon-border);
+    flex-shrink: 0;
+  }
+  .rib-group:last-child { border-right: none; }
+  .rib-btn {
+    min-width: 60px;
+    height: 56px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 4px 6px;
+    cursor: pointer;
+    color: var(--text-main);
+    font-size: 11px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .rib-btn:hover { background: var(--btn-hover); }
+  .rib-btn.active {
+    background: var(--btn-active);
+    border-color: var(--btn-active-border);
+    color: #1d4ed8;
+    font-weight: 600;
+  }
+  body.dark .rib-btn.active { color: #ffffff; }
+  .rib-icon { font-size: 18px; line-height: 1; }
+
+  /* 3. Filter Bar */
+  #filterBar {
+    background: var(--filter-bg);
+    border-bottom: 1px solid var(--ribbon-border);
+    padding: 4px 12px;
+    font-size: 12px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    overflow-x: auto;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  #filterBar span strong { color: var(--text-main); }
+  .filter-click { cursor: pointer; text-decoration: underline dotted; }
+
+  /* 4. Canvas Container */
+  #canvasContainer {
+    position: relative;
+    flex: 1;
+    background: var(--canvas-bg);
+    background-image:
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: 25px 25px;
+    overflow: hidden;
+  }
+  #mainCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: crosshair;
+  }
+  .zoom-controls {
+    position: absolute;
+    right: 14px;
+    bottom: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid var(--ribbon-border);
+    border-radius: 6px;
+    padding: 4px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+  }
+  body.dark .zoom-controls { background: rgba(30, 41, 59, 0.92); }
+  .z-btn {
+    width: 30px;
+    height: 28px;
+    border: 1px solid transparent;
+    background: transparent;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-main);
+  }
+  .z-btn:hover { background: var(--btn-hover); }
+
+  /* Toast notification */
+  #toast {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.92);
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 12px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+    z-index: 20;
+  }
+  #toast.show { opacity: 1; }
+
+  /* 5. Status Bar */
+  footer.status-bar {
+    background: var(--status-bg);
+    color: #cbd5e1;
+    height: 24px;
+    padding: 0 12px;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="header-left">
+      <div class="brand">SUTStructor Web Pro</div>
+      <button class="h-btn" id="btnLang">ไทย</button>
+      <button class="h-btn" id="btnUnit">kN, m</button>
+      <button class="h-btn" id="btnDecDown" title="ลดทศนิยม">.0←</button>
+      <button class="h-btn" id="btnDecUp" title="เพิ่มทศนิยม">.00→</button>
+      <button class="h-btn" id="btnSave">Save</button>
+      <button class="h-btn" id="btnLoad">Load</button>
+      <button class="h-btn" id="btnUndo" title="Undo">↩</button>
+      <button class="h-btn" id="btnRedo" title="Redo">↪</button>
+      <input type="file" id="fileInput" accept=".json" style="display:none">
+    </div>
+    <div class="header-right">
+      <button class="h-btn" id="btnTheme" title="ธีม">ธีม</button>
+      <button class="h-btn" id="btnReset" title="ล้าง/รีเซ็ตตัวอย่าง">ตั้งค่า</button>
+      <button class="h-btn analyze" id="btnAnalyze">✓ วิเคราะห์</button>
+    </div>
+  </header>
+
+  <!-- Ribbon Toolbar -->
+  <nav class="ribbon-bar" id="ribbonBar">
+    <div class="rib-group">
+      <button class="rib-btn active" data-tool="truss"><span class="rib-icon">╱</span><span>วาด Truss</span></button>
+      <button class="rib-btn" data-tool="pin"><span class="rib-icon">○</span><span>ข้อต่อหมุน</span></button>
+      <button class="rib-btn" data-tool="fixed-joint"><span class="rib-icon">●</span><span>ข้อต่อแข็ง</span></button>
+      <button class="rib-btn" data-tool="support"><span class="rib-icon">△</span><span>ซัปพอร์ต</span></button>
+      <button class="rib-btn" data-tool="split"><span class="rib-icon">✂</span><span>แบ่งช่วง</span></button>
+    </div>
+    <div class="rib-group">
+      <button class="rib-btn" data-tool="beam-load"><span class="rib-icon">↓↓↓</span><span>ใส่โหลดคาน</span></button>
+      <button class="rib-btn" data-tool="point-load"><span class="rib-icon">↓</span><span>โหลดที่จุด</span></button>
+      <button class="rib-btn" data-tool="combo"><span class="rib-icon">Σ</span><span>1.4D รวมแรง</span></button>
+      <button class="rib-btn" data-tool="dim"><span class="rib-icon">↔</span><span>ดูค่าระยะ</span></button>
+      <button class="rib-btn" data-tool="delete"><span class="rib-icon">🗑</span><span>ลบ</span></button>
+    </div>
+    <div class="rib-group">
+      <button class="rib-btn" data-view="all"><span class="rib-icon">▤</span><span>กราฟทั้งหมด</span></button>
+      <button class="rib-btn active" data-view="struct"><span class="rib-icon">⌂</span><span>โครงสร้าง</span></button>
+      <button class="rib-btn" data-view="afd"><span class="rib-icon">R</span><span>AFD</span></button>
+      <button class="rib-btn" data-view="sfd"><span class="rib-icon">V</span><span>SFD</span></button>
+      <button class="rib-btn" data-view="bmd"><span class="rib-icon">M</span><span>BMD</span></button>
+      <button class="rib-btn" data-view="def"><span class="rib-icon">Δ</span><span>แอ่นตัว</span></button>
+      <button class="rib-btn" data-view="anim"><span class="rib-icon">▶</span><span>Animate</span></button>
+    </div>
+  </nav>
+
+  <!-- Filter Bar -->
+  <div id="filterBar">
+    <span>กรณี: <strong class="filter-click" id="fltCase">1DL+1LL</strong></span>
+    <span>|</span>
+    <span>โหลด: <strong class="filter-click" id="fltLoad">ทั้งหมด</strong></span>
+    <span>|</span>
+    <span>จุดสำคัญ: <strong class="filter-click" id="fltVal">แสดงค่า</strong></span>
+    <span>|</span>
+    <span>BMD: <strong class="filter-click" id="fltBmd">+M ล่าง</strong></span>
+  </div>
+
+  <!-- Main Canvas -->
+  <main id="canvasContainer">
+    <canvas id="mainCanvas"></canvas>
+    <div id="toast"></div>
+    <div class="zoom-controls">
+      <button class="z-btn" id="zoomIn" title="ซูมเข้า">+</button>
+      <button class="z-btn" id="zoomOut" title="ซูมออก">−</button>
+      <button class="z-btn" id="zoomFit" title="พอดีหน้าจอ">fit</button>
+    </div>
+  </main>
+
+  <!-- Status Bar -->
+  <footer class="status-bar">
+    <span id="statusTool">เครื่องมือ: วาด Truss | คลิกจุดเพื่อเริ่ม/จบเส้น</span>
+    <span id="statusCoords">X: 0.00 m, Y: 0.00 m | Zoom: 100%</span>
+  </footer>
+
+<script>
+(() => {
+  const canvas = document.getElementById('mainCanvas');
+  const ctx = canvas.getContext('2d');
+  const container = document.getElementById('canvasContainer');
+  const statusTool = document.getElementById('statusTool');
+  const statusCoords = document.getElementById('statusCoords');
+  const toastEl = document.getElementById('toast');
+
+  // State
+  let zoom = 1;
+  let scale = 60; // px per meter
+  let panX = 0, panY = 0;
+  let decimals = 2;
+  let unitIdx = 0;
+  const units = [
+    { label: 'kN, m', force: 'kN', len: 'm' },
+    { label: 'kg, m', force: 'kg', len: 'm' },
+    { label: 'kip, ft', force: 'kip', len: 'ft' }
+  ];
+  let lang = 'th';
+  let activeTool = 'truss';
+  let activeView = 'struct';
+  let showValues = true;
+  let bmdDown = true;
+  let loadFactor = 1.0;
+  let animFrame = null;
+  let animPhase = 0;
+
+  let drawStartNode = null;
+  let hoverPos = { x: 0, y: 0 };
+
+  // Default sample structure (Simple beam with center point load)
+  function defaultModel() {
+    return {
+      nodes: [
+        { id: 1, x: -3, y: 0, support: 'pin', joint: 'pin', loadY: 0 },
+        { id: 2, x: 0, y: 0, support: 'none', joint: 'fixed', loadY: -20 },
+        { id: 3, x: 3, y: 0, support: 'roller', joint: 'pin', loadY: 0 }
+      ],
+      members: [
+        { id: 1, n1: 1, n2: 2, udl: 0 },
+        { id: 2, n1: 2, n2: 3, udl: 0 }
+      ],
+      nextNodeId: 4,
+      nextMemId: 3
+    };
+  }
+
+  let model = defaultModel();
+  let undoStack = [];
+  let redoStack = [];
+  let analysis = null;
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(showToast.timer);
+    showToast.timer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  function pushHistory() {
+    undoStack.push(JSON.stringify(model));
+    if (undoStack.length > 30) undoStack.shift();
+    redoStack = [];
+  }
+
+  function toScreen(wx, wy) {
+    const cx = canvas.width / 2 + panX;
+    const cy = canvas.height / 2 + panY;
+    return { x: cx + wx * scale * zoom, y: cy - wy * scale * zoom };
+  }
+
+  function toWorld(sx, sy) {
+    const cx = canvas.width / 2 + panX;
+    const cy = canvas.height / 2 + panY;
+    return {
+      x: Math.round(((sx - cx) / (scale * zoom)) * 2) / 2,
+      y: Math.round((-(sy - cy) / (scale * zoom)) * 2) / 2
+    };
+  }
+
+  function findNodeNear(wx, wy, tol = 0.45) {
+    return model.nodes.find(n => Math.hypot(n.x - wx, n.y - wy) <= tol);
+  }
+
+  function findMemberNear(wx, wy, tol = 0.35) {
+    return model.members.find(m => {
+      const a = model.nodes.find(n => n.id === m.n1);
+      const b = model.nodes.find(n => n.id === m.n2);
+      if (!a || !b) return false;
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const len2 = dx * dx + dy * dy;
+      if (len2 === 0) return false;
+      let t = ((wx - a.x) * dx + (wy - a.y) * dy) / len2;
+      t = Math.max(0, Math.min(1, t));
+      const px = a.x + t * dx, py = a.y + t * dy;
+      return Math.hypot(wx - px, wy - py) <= tol;
+    });
+  }
+
+  function runAnalysis() {
+    // Simple statics solver for horizontal / basic spans
+    let totalP = 0, momentSum = 0;
+    const supports = model.nodes.filter(n => n.support !== 'none').sort((a, b) => a.x - b.x);
+    if (supports.length < 2) {
+      showToast('ต้องมีซัปพอร์ตอย่างน้อย 2 จุดเพื่อวิเคราะห์');
+      return;
+    }
+    const s1 = supports[0], s2 = supports[supports.length - 1];
+    const span = Math.max(0.01, s2.x - s1.x);
+
+    model.nodes.forEach(n => {
+      if (n.loadY !== 0) {
+        const P = n.loadY * loadFactor;
+        totalP += P;
+        momentSum += P * (n.x - s1.x);
+      }
+    });
+    model.members.forEach(m => {
+      const a = model.nodes.find(n => n.id === m.n1);
+      const b = model.nodes.find(n => n.id === m.n2);
+      if (a && b && m.udl) {
+        const L = Math.hypot(b.x - a.x, b.y - a.y);
+        const W = -Math.abs(m.udl) * L * loadFactor;
+        const midX = (a.x + b.x) / 2;
+        totalP += W;
+        momentSum += W * (midX - s1.x);
+      }
+    });
+
+    const R2 = -momentSum / span;
+    const R1 = -totalP - R2;
+
+    analysis = {
+      reactions: { [s1.id]: R1, [s2.id]: R2 },
+      s1x: s1.x, s2x: s2.x, span,
+      totalP: Math.abs(totalP),
+      maxM: Math.abs(R1) * (span / 2)
+    };
+    showToast(`วิเคราะห์สำเร็จ: R1=${R1.toFixed(decimals)} ${units[unitIdx].force}, R2=${R2.toFixed(decimals)} ${units[unitIdx].force}`);
+    draw();
+  }
+
+  function resizeCanvas() {
+    canvas.width = container.clientWidth;
+    canvas.height = container.clientHeight;
+    draw();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const isDark = document.body.classList.contains('dark');
+    const memberCol = isDark ? '#e2e8f0' : '#1e293b';
+    const textCol = isDark ? '#f8fafc' : '#0f172a';
+    const fUnit = units[unitIdx].force;
+    const lUnit = units[unitIdx].len;
+
+    // Draw origin crosshair
+    const origin = toScreen(0, 0);
+    ctx.save();
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(origin.x - 16, origin.y); ctx.lineTo(origin.x + 16, origin.y);
+    ctx.moveTo(origin.x, origin.y - 16); ctx.lineTo(origin.x, origin.y + 16);
+    ctx.stroke();
+    ctx.restore();
+
+    // Draw members
+    model.members.forEach(m => {
+      const a = model.nodes.find(n => n.id === m.n1);
+      const b = model.nodes.find(n => n.id === m.n2);
+      if (!a || !b) return;
+      const p1 = toScreen(a.x, a.y);
+      const p2 = toScreen(b.x, b.y);
+
+      ctx.strokeStyle = memberCol;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.stroke();
+
+      // UDL arrows
+      if (m.udl) {
+        const steps = 6;
+        ctx.strokeStyle = '#ef4444';
+        ctx.fillStyle = '#ef4444';
+        ctx.lineWidth = 1.5;
+        for (let i = 0; i <= steps; i++) {
+          const sx = p1.x + ((p2.x - p1.x) * i) / steps;
+          const sy = p1.y + ((p2.y - p1.y) * i) / steps;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy - 26);
+          ctx.lineTo(sx, sy - 3);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(sx - 4, sy - 9);
+          ctx.lineTo(sx + 4, sy - 9);
+          ctx.lineTo(sx, sy - 2);
+          ctx.fill();
+        }
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y - 26);
+        ctx.lineTo(p2.x, p2.y - 26);
+        ctx.stroke();
+        if (showValues) {
+          ctx.font = '11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`${(m.udl * loadFactor).toFixed(decimals)} ${fUnit}/${lUnit}`, (p1.x + p2.x) / 2, (p1.y + p2.y) / 2 - 32);
+        }
+      }
+
+      // Dimension label when dim tool active
+      if (activeTool === 'dim' || showValues) {
+        const L = Math.hypot(b.x - a.x, b.y - a.y);
+        ctx.fillStyle = '#64748b';
+        ctx.font = '11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${L.toFixed(decimals)} ${lUnit}`, (p1.x + p2.x) / 2, (p1.y + p2.y) / 2 + 16);
+      }
+    });
+
+    // Draw diagrams if analyzed
+    if (analysis && (activeView === 'sfd' || activeView === 'bmd' || activeView === 'def' || activeView === 'anim' || activeView === 'all' || activeView === 'afd')) {
+      const pL = toScreen(analysis.s1x, 0);
+      const pR = toScreen(analysis.s2x, 0);
+      const midX = (pL.x + pR.x) / 2;
+
+      if (activeView === 'sfd' || activeView === 'all') {
+        ctx.save();
+        ctx.fillStyle = 'rgba(59, 130, 246, 0.2)';
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 2;
+        const h = 45;
+        ctx.beginPath();
+        ctx.moveTo(pL.x, pL.y);
+        ctx.lineTo(pL.x, pL.y - h);
+        ctx.lineTo(midX, pL.y - h);
+        ctx.lineTo(midX, pL.y + h);
+        ctx.lineTo(pR.x, pR.y + h);
+        ctx.lineTo(pR.x, pR.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        if (showValues) {
+          ctx.fillStyle = '#1d4ed8';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.fillText(`SFD: ±${(analysis.totalP / 2).toFixed(decimals)} ${fUnit}`, midX, pL.y - h - 8);
+        }
+        ctx.restore();
+      }
+
+      if (activeView === 'bmd' || activeView === 'all') {
+        ctx.save();
+        ctx.fillStyle = 'rgba(249, 115, 22, 0.22)';
+        ctx.strokeStyle = '#ea580c';
+        ctx.lineWidth = 2;
+        const dir = bmdDown ? 1 : -1;
+        const h = 65 * dir;
+        ctx.beginPath();
+        ctx.moveTo(pL.x, pL.y);
+        ctx.lineTo(midX, pL.y + h);
+        ctx.lineTo(pR.x, pR.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        if (showValues) {
+          ctx.fillStyle = '#c2410c';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.fillText(`Mmax: ${analysis.maxM.toFixed(decimals)} ${fUnit}·${lUnit}`, midX, pL.y + h + (14 * dir));
+        }
+        ctx.restore();
+      }
+
+      if (activeView === 'def' || activeView === 'anim' || activeView === 'all') {
+        ctx.save();
+        ctx.strokeStyle = '#16a34a';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([6, 4]);
+        const amp = activeView === 'anim' ? Math.sin(animPhase) * 45 : 40;
+        ctx.beginPath();
+        ctx.moveTo(pL.x, pL.y);
+        ctx.quadraticCurveTo(midX, pL.y + amp * 2, pR.x, pR.y);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (activeView === 'afd' || activeView === 'all') {
+        ctx.save();
+        ctx.fillStyle = '#7c3aed';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`AFD: 0.00 ${fUnit}`, midX, pL.y - 8);
+        ctx.restore();
+      }
+    }
+
+    // Draw nodes, supports & point loads
+    model.nodes.forEach(n => {
+      const p = toScreen(n.x, n.y);
+
+      // Support symbol
+      if (n.support === 'pin') {
+        ctx.fillStyle = '#2563eb';
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x - 12, p.y + 18);
+        ctx.lineTo(p.x + 12, p.y + 18);
+        ctx.closePath();
+        ctx.fill();
+      } else if (n.support === 'roller') {
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y + 10, 9, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(p.x - 14, p.y + 20);
+        ctx.lineTo(p.x + 14, p.y + 20);
+        ctx.stroke();
+      } else if (n.support === 'fixed') {
+        ctx.fillStyle = '#2563eb';
+        ctx.fillRect(p.x - 12, p.y - 12, 8, 24);
+      }
+
+      // Reaction label
+      if (analysis && analysis.reactions[n.id] !== undefined && showValues) {
+        ctx.fillStyle = '#16a34a';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`R=${analysis.reactions[n.id].toFixed(decimals)} ${fUnit}`, p.x, p.y + 38);
+      }
+
+      // Point load
+      if (n.loadY !== 0) {
+        const len = 40;
+        ctx.strokeStyle = '#dc2626';
+        ctx.fillStyle = '#dc2626';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y - len);
+        ctx.lineTo(p.x, p.y - 6);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(p.x - 6, p.y - 14);
+        ctx.lineTo(p.x + 6, p.y - 14);
+        ctx.lineTo(p.x, p.y - 5);
+        ctx.fill();
+        if (showValues) {
+          ctx.font = 'bold 12px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`${(Math.abs(n.loadY) * loadFactor).toFixed(decimals)} ${fUnit}`, p.x, p.y - len - 6);
+        }
+      }
+
+      // Joint circle
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+      if (n.joint === 'pin') {
+        ctx.fillStyle = isDark ? '#0f172a' : '#ffffff';
+        ctx.fill();
+        ctx.strokeStyle = memberCol;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = memberCol;
+        ctx.fill();
+      }
+    });
+
+    // Draw preview line for truss tool
+    if (activeTool === 'truss' && drawStartNode) {
+      const p1 = toScreen(drawStartNode.x, drawStartNode.y);
+      const p2 = toScreen(hoverPos.x, hoverPos.y);
+      ctx.save();
+      ctx.strokeStyle = '#2563eb';
+      ctx.setLineDash([5, 5]);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // Canvas interactions
+  canvas.addEventListener('click', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const w = toWorld(e.clientX - rect.left, e.clientY - rect.top);
+
+    if (activeTool === 'truss') {
+      let node = findNodeNear(w.x, w.y);
+      if (!node) {
+        pushHistory();
+        node = { id: model.nextNodeId++, x: w.x, y: w.y, support: 'none', joint: 'pin', loadY: 0 };
+        model.nodes.push(node);
+      }
+      if (!drawStartNode) {
+        drawStartNode = node;
+      } else if (drawStartNode.id !== node.id) {
+        pushHistory();
+        model.members.push({ id: model.nextMemId++, n1: drawStartNode.id, n2: node.id, udl: 0 });
+        drawStartNode = null;
+        analysis = null;
+      } else {
+        drawStartNode = null;
+      }
+    } else if (activeTool === 'support') {
+      const node = findNodeNear(w.x, w.y);
+      if (node) {
+        pushHistory();
+        const cycle = ['none', 'pin', 'roller', 'fixed'];
+        node.support = cycle[(cycle.indexOf(node.support) + 1) % cycle.length];
+        analysis = null;
+        showToast(`เปลี่ยนซัปพอร์ตเป็น: ${node.support}`);
+      }
+    } else if (activeTool === 'pin' || activeTool === 'fixed-joint') {
+      const node = findNodeNear(w.x, w.y);
+      if (node) {
+        pushHistory();
+        node.joint = activeTool === 'pin' ? 'pin' : 'fixed';
+        showToast(`เปลี่ยนข้อต่อเป็น: ${node.joint}`);
+      }
+    } else if (activeTool === 'point-load') {
+      const node = findNodeNear(w.x, w.y);
+      if (node) {
+        const val = prompt(`ใส่แรงกระทำที่จุด (${units[unitIdx].force}, ค่าบวกคือทิศลง):`, Math.abs(node.loadY) || 20);
+        if (val !== null && !isNaN(parseFloat(val))) {
+          pushHistory();
+          node.loadY = -Math.abs(parseFloat(val));
+          analysis = null;
+        }
+      }
+    } else if (activeTool === 'beam-load') {
+      const mem = findMemberNear(w.x, w.y);
+      if (mem) {
+        const val = prompt(`ใส่แรงกระจายบนคาน (${units[unitIdx].force}/${units[unitIdx].len}):`, mem.udl || 10);
+        if (val !== null && !isNaN(parseFloat(val))) {
+          pushHistory();
+          mem.udl = Math.abs(parseFloat(val));
+          analysis = null;
+        }
+      }
+    } else if (activeTool === 'split') {
+      const mem = findMemberNear(w.x, w.y);
+      if (mem) {
+        const a = model.nodes.find(n => n.id === mem.n1);
+        const b = model.nodes.find(n => n.id === mem.n2);
+        if (a && b) {
+          pushHistory();
+          const mid = { id: model.nextNodeId++, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, support: 'none', joint: 'fixed', loadY: 0 };
+          model.nodes.push(mid);
+          model.members = model.members.filter(x => x.id !== mem.id);
+          model.members.push({ id: model.nextMemId++, n1: a.id, n2: mid.id, udl: mem.udl });
+          model.members.push({ id: model.nextMemId++, n1: mid.id, n2: b.id, udl: mem.udl });
+          analysis = null;
+          showToast('แบ่งช่วงคานเรียบร้อย');
+        }
+      }
+    } else if (activeTool === 'delete') {
+      const node = findNodeNear(w.x, w.y);
+      if (node) {
+        pushHistory();
+        model.nodes = model.nodes.filter(n => n.id !== node.id);
+        model.members = model.members.filter(m => m.n1 !== node.id && m.n2 !== node.id);
+        analysis = null;
+      } else {
+        const mem = findMemberNear(w.x, w.y);
+        if (mem) {
+          pushHistory();
+          model.members = model.members.filter(m => m.id !== mem.id);
+          analysis = null;
+        }
+      }
+    }
+    draw();
+  });
+
+  canvas.addEventListener('mousemove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    hoverPos = toWorld(e.clientX - rect.left, e.clientY - rect.top);
+    statusCoords.textContent = `X: ${hoverPos.x.toFixed(decimals)} ${units[unitIdx].len}, Y: ${hoverPos.y.toFixed(decimals)} ${units[unitIdx].len} | Zoom: ${Math.round(zoom * 100)}%`;
+    if (drawStartNode) draw();
+  });
+
+  // Ribbon tools
+  document.querySelectorAll('.rib-btn[data-tool]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.rib-btn[data-tool]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeTool = btn.dataset.tool;
+      drawStartNode = null;
+      if (activeTool === 'combo') {
+        loadFactor = loadFactor === 1.0 ? 1.4 : 1.0;
+        document.getElementById('fltCase').textContent = loadFactor === 1.4 ? '1.4DL' : '1DL+1LL';
+        showToast(`เปลี่ยนตัวคูณน้ำหนักบรรทุกเป็น ${loadFactor}x`);
+        if (analysis) runAnalysis();
+      }
+      statusTool.textContent = 'เครื่องมือ: ' + btn.querySelector('span:last-child').textContent;
+      draw();
+    });
+  });
+
+  // Ribbon views
+  document.querySelectorAll('.rib-btn[data-view]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.rib-btn[data-view]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeView = btn.dataset.view;
+      if (animFrame) { cancelAnimationFrame(animFrame); animFrame = null; }
+      if (activeView !== 'struct' && !analysis) runAnalysis();
+      if (activeView === 'anim') {
+        const step = () => {
+          animPhase += 0.08;
+          draw();
+          animFrame = requestAnimationFrame(step);
+        };
+        animFrame = requestAnimationFrame(step);
+      } else {
+        draw();
+      }
+    });
+  });
+
+  // Header buttons
+  document.getElementById('btnLang').addEventListener('click', (e) => {
+    lang = lang === 'th' ? 'en' : 'th';
+    e.target.textContent = lang === 'th' ? 'ไทย' : 'EN';
+  });
+  document.getElementById('btnUnit').addEventListener('click', (e) => {
+    unitIdx = (unitIdx + 1) % units.length;
+    e.target.textContent = units[unitIdx].label;
+    draw();
+  });
+  document.getElementById('btnDecDown').addEventListener('click', () => { decimals = Math.max(0, decimals - 1); draw(); });
+  document.getElementById('btnDecUp').addEventListener('click', () => { decimals = Math.min(4, decimals + 1); draw(); });
+  document.getElementById('btnTheme').addEventListener('click', () => { document.body.classList.toggle('dark'); draw(); });
+  document.getElementById('btnReset').addEventListener('click', () => {
+    pushHistory();
+    model = defaultModel();
+    analysis = null;
+    draw();
+    showToast('รีเซ็ตกลับเป็นโครงสร้างตัวอย่างแล้ว');
+  });
+  document.getElementById('btnAnalyze').addEventListener('click', runAnalysis);
+
+  document.getElementById('btnUndo').addEventListener('click', () => {
+    if (undoStack.length) {
+      redoStack.push(JSON.stringify(model));
+      model = JSON.parse(undoStack.pop());
+      analysis = null;
+      draw();
+    }
+  });
+  document.getElementById('btnRedo').addEventListener('click', () => {
+    if (redoStack.length) {
+      undoStack.push(JSON.stringify(model));
+      model = JSON.parse(redoStack.pop());
+      analysis = null;
+      draw();
+    }
+  });
+
+  document.getElementById('btnSave').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(model, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'sutstructor-model.json';
+    a.click();
+    showToast('บันทึกไฟล์ sutstructor-model.json แล้ว');
+  });
+  document.getElementById('btnLoad').addEventListener('click', () => document.getElementById('fileInput').click());
+  document.getElementById('fileInput').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        model = JSON.parse(reader.result);
+        analysis = null;
+        draw();
+        showToast('โหลดไฟล์เรียบร้อย');
+      } catch {
+        showToast('ไฟล์ JSON ไม่ถูกต้อง');
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  // Filter toggles
+  document.getElementById('fltVal').addEventListener('click', (e) => {
+    showValues = !showValues;
+    e.target.textContent = showValues ? 'แสดงค่า' : 'ซ่อนค่า';
+    draw();
+  });
+  document.getElementById('fltBmd').addEventListener('click', (e) => {
+    bmdDown = !bmdDown;
+    e.target.textContent = bmdDown ? '+M ล่าง' : '+M บน';
+    draw();
+  });
+
+  // Zoom controls
+  document.getElementById('zoomIn').addEventListener('click', () => { zoom = Math.min(4, zoom + 0.2); draw(); });
+  document.getElementById('zoomOut').addEventListener('click', () => { zoom = Math.max(0.2, zoom - 0.2); draw(); });
+  document.getElementById('zoomFit').addEventListener('click', () => { zoom = 1; panX = 0; panY = 0; draw(); });
+
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+})();
+</script>
+</body>
+</html>
