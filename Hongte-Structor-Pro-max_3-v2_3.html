@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Hongte Structor Pro max - วิเคราะห์โครงสร้าง 2 มิติ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Sarabun', 'Inter', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --bg-app: #f1f5f9;
+      --bg-header: #0f172a;
+      --bg-ribbon: #e2e8f0;
+      --bg-canvas: #ffffff;
+      --bg-surface: #ffffff;
+      --bg-surface-alt: #f8fafc;
+      --border-color: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --btn-top: #ffffff;
+      --btn-bot: #f8fafc;
+      --btn-hover-top: #f8fafc;
+      --btn-hover-bot: #e2e8f0;
+      --statusbar-bg: #1e293b;
+      --statusbar-text: #e2e8f0;
+    }
+    html[data-theme="dark"] {
+      --bg-app: #020617;
+      --bg-header: #090d1a;
+      --bg-ribbon: #0f172a;
+      --bg-canvas: #0b1120;
+      --bg-surface: #111827;
+      --bg-surface-alt: #1e293b;
+      --border-color: #334155;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --btn-top: #1e293b;
+      --btn-bot: #0f172a;
+      --btn-hover-top: #334155;
+      --btn-hover-bot: #1e293b;
+      --statusbar-bg: #020617;
+      --statusbar-text: #cbd5e1;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; height: 100%; width: 100%; overflow: hidden;
+      background-color: var(--bg-app); color: var(--text-main);
+      touch-action: manipulation;
+    }
+    canvas { display: block; touch-action: none; }
+    .font-mono, table td, table th { font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .ribbon-bar { background-color: var(--bg-ribbon); border-bottom: 1px solid var(--border-color); }
+    .canvas-wrap { background-color: var(--bg-canvas); }
+    .surface { background-color: var(--bg-surface); color: var(--text-main); border-color: var(--border-color); }
+    .surface-alt { background-color: var(--bg-surface-alt); color: var(--text-main); border-color: var(--border-color); }
+    .status-bar { background-color: var(--statusbar-bg); color: var(--statusbar-text); }
+    .rib-btn {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-width: 60px; height: 56px; padding: 4px 6px;
+      border-radius: 10px; border: 1px solid var(--border-color);
+      background: linear-gradient(180deg, var(--btn-top) 0%, var(--btn-bot) 100%);
+      color: var(--text-main); font-size: 10px; font-weight: 600; line-height: 1.15;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background 0.15s ease, border-color 0.15s ease;
+      flex-shrink: 0; cursor: pointer;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+      text-align: center;
+    }
+    .rib-btn:hover { background: linear-gradient(180deg, var(--btn-hover-top) 0%, var(--btn-hover-bot) 100%); transform: translateY(-1px); }
+    .rib-btn:active { transform: scale(0.95); }
+    .rib-btn svg { width: 20px; height: 20px; margin-bottom: 2px; flex-shrink: 0; }
+    .rib-btn.active {
+      background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+      color: #ffffff; border-color: #1e40af;
+      box-shadow: 0 2px 6px rgba(29, 78, 216, 0.4);
+    }
+    .rib-btn.active-all {
+      background: linear-gradient(180deg, #10b981 0%, #047857 100%);
+      color: #ffffff; border-color: #065f46;
+      box-shadow: 0 2px 6px rgba(4, 120, 87, 0.4);
+    }
+    .rib-btn.view-active {
+      background: linear-gradient(180deg, #475569 0%, #0f172a 100%);
+      color: #ffffff; border-color: #334155;
+    }
+    .rib-group {
+      display: flex; align-items: center; gap: 4px;
+      padding: 0 5px; border-right: 1px solid var(--border-color); flex-shrink: 0;
+    }
+    .rib-group:last-child { border-right: none; }
+    .modal-enter { animation: modalIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    #printReportView { display: none; }
+    @media print {
+      body > *:not(#printReportView) { display: none !important; }
+      #printReportView {
+        display: block !important;
+        position: static !important;
+        width: 100% !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 12mm !important;
+      }
+      @page { size: A4 portrait; margin: 10mm; }
+      .print-page-break { page-break-before: always; break-before: page; }
+    }
+  </style>
+</head>
+<body class="flex flex-col font-sans select-none">
+
+  <!-- TOP HEADER BAR -->
+  <header style="background-color: var(--bg-header);" class="text-white px-2.5 sm:px-3 py-1.5 flex items-center justify-between shadow shrink-0 z-30 gap-2">
+    <div class="flex items-center gap-2 shrink-0">
+      <div class="w-7 h-7 rounded-md bg-blue-600 flex items-center justify-center font-bold text-[11px] shadow-inner border border-blue-400/40">SUT</div>
+      <div class="leading-tight">
+        <div class="text-sm font-bold tracking-wide flex items-center gap-1.5">
+          Hongte Structor <span class="text-[10px] font-semibold bg-amber-400 text-slate-900 px-1.5 py-0.5 rounded">Pro max</span>
+        </div>
+        <div class="text-[10px] text-slate-400 hidden sm:block">2D Structural Analysis • Direct Stiffness Method</div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
+      <button id="autoSaveBadge" type="button" title="เปิด/ปิด Auto-Save" class="h-8 px-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-[11px] font-semibold text-emerald-200 shrink-0 transition">Auto-Save: เปิด</button>
+      <span id="staleBadge" class="hidden h-8 px-2 rounded-lg bg-amber-500/25 border border-amber-400/60 text-[11px] font-bold text-amber-200 flex items-center shrink-0">⚠️ Stale (แก้ไขหลังวิเคราะห์)</span>
+      <button id="btnLang" type="button" title="สลับภาษา / Switch Language" class="h-8 px-2.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-[11px] font-bold text-amber-200 shrink-0 transition">
+        <span id="langBadge">ไทย</span>
+      </button>
+      <button id="btnUnits" type="button" title="เปลี่ยนหน่วย" class="h-8 px-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-[11px] font-mono text-blue-100 shrink-0 transition">
+        <span id="unitBadge">kN, m</span>
+      </button>
+      <button id="btnDecMinus" type="button" title="ลดทศนิยม (0-10)" class="h-8 px-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[11px] font-mono shrink-0 transition">.0←</button>
+      <button id="btnDecPlus" type="button" title="เพิ่มทศนิยม (สูงสุด 10)" class="h-8 px-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[11px] font-mono shrink-0 transition">.00→</button>
+      <button id="btnSaveJson" type="button" title="บันทึก JSON" class="h-8 px-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[11px] font-semibold shrink-0 transition">💾</button>
+      <button id="btnLoadJson" type="button" title="เปิด JSON" class="h-8 px-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[11px] font-semibold shrink-0 transition">📂</button>
+      <input id="fileLoadJson" type="file" accept=".json,application/json" class="hidden">
+      <button id="btnExportPng" type="button" title="บันทึกภาพ PNG (ซูมอัตโนมัติ)" class="h-8 px-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[11px] font-semibold shrink-0 transition">📷</button>
+      <button id="btnPrintReport" type="button" title="รายงาน A4 / PDF" class="h-8 px-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[11px] font-semibold shrink-0 transition">🖨️</button>
+      <button id="btnUndo" type="button" title="Undo" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center shrink-0 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a5 5 0 015 5v2M3 10l4-4M3 10l4 4"/></svg>
+      </button>
+      <button id="btnRedo" type="button" title="Redo" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center shrink-0 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 10H11a5 5 0 00-5 5v2m15-7l-4-4m4 4l-4 4"/></svg>
+      </button>
+      <button id="btnQuickTheme" type="button" title="สลับธีม สว่าง/มืด" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center text-sm shrink-0 transition">
+        <span id="quickThemeIcon">🌙</span>
+      </button>
+      <button id="btnSettings" type="button" title="ตั้งค่า" class="h-8 px-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 flex items-center gap-1 text-xs font-semibold shrink-0 transition">
+        <span>⚙️</span><span data-i18n="settings" class="hidden md:inline">ตั้งค่า</span>
+      </button>
+      <button id="btnAnalyzeTop" type="button" class="h-8 bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 text-white text-xs font-bold px-3 rounded-lg shadow flex items-center gap-1 shrink-0 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+        <span data-i18n="analyze">วิเคราะห์</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- RIBBON TOOLBAR -->
+  <nav class="ribbon-bar px-1 py-1.5 flex items-stretch overflow-x-auto no-scrollbar shrink-0 shadow-sm z-20">
+    <div class="rib-group">
+      <button id="btnWizard" type="button" class="rib-btn"><svg class="text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg><span data-i18n="examples">ตัวอย่าง</span></button>
+      <button id="btnClear" type="button" class="rib-btn"><svg class="text-red-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 13h6m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg><span data-i18n="clear">ล้างจอ</span></button>
+      <button id="btnSectionLib" type="button" class="rib-btn text-indigo-600"><svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M5 4h14M5 20h14M12 4v16"/></svg><span data-i18n="section">หน้าตัด</span></button>
+      <button id="btnToggleMemStyle" type="button" class="rib-btn active"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 17L17 4l3 3L7 20H4v-3z" fill="currentColor" fill-opacity="0.25"/></svg><span id="memStyleLabel">รูปทรง: แท่ง</span></button>
+    </div>
+    <div class="rib-group">
+      <button data-mode="move" type="button" class="rib-btn tool-btn active"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18m0-18l-3 3m3-3l3 3m-3 15l-3-3m3 3l3-3M3 12h18M3 12l3-3m-3 3l3 3m15-3l-3-3m3 3l-3 3"/></svg><span data-i18n="modeMove">เลือก/ย้าย</span></button>
+      <button data-mode="multiselect" type="button" class="rib-btn tool-btn"><svg class="text-cyan-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h4v4H4zm6 0h4v4h-4zm6 0h4v4h-4zM4 12h4v4H4zm6 0h4v4h-4zm6 0h4v4h-4z"/></svg><span>เลือกหลายชิ้น</span></button>
+      <button id="btnOrtho" type="button" class="rib-btn"><svg class="text-amber-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 3v18M3 12h18"/><rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="3 2"/></svg><span id="orthoLabel">Ortho: ปิด</span></button>
+      <button id="btnAngles" type="button" class="rib-btn"><svg class="text-fuchsia-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 19h16M4 19L17 6"/><path d="M10 19a6 6 0 00-1.8-4.2"/></svg><span id="anglesLabel">มุม: ปิด</span></button>
+      <button data-mode="member_rigid" type="button" class="rib-btn tool-btn"><svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M5 19L19 5"/><rect x="2.5" y="17.5" width="4" height="4" fill="currentColor"/><rect x="17.5" y="2.5" width="4" height="4" fill="currentColor"/></svg><span data-i18n="modeFrame">วาดคาน</span></button>
+      <button data-mode="member_pin" type="button" class="rib-btn tool-btn"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 18L18 6"/><circle cx="4.5" cy="19.5" r="2.6" fill="var(--bg-surface)"/><circle cx="19.5" cy="4.5" r="2.6" fill="var(--bg-surface)"/></svg><span data-i18n="modeTruss">วาด Truss</span></button>
+      <button data-mode="hinge" type="button" class="rib-btn tool-btn relative border-amber-500/80"><span class="absolute top-0.5 right-1 text-[8px] font-mono font-bold text-amber-500">○</span><svg class="text-amber-500" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" d="M2 12h5.5m9 0H22"/><circle cx="12" cy="12" r="4.8" fill="#fef3c7" stroke="#d97706"/><circle cx="12" cy="12" r="1.5" fill="#d97706"/></svg><span data-i18n="modeHinge">ข้อต่อหมุน</span></button>
+      <button data-mode="rigid" type="button" class="rib-btn tool-btn relative border-slate-600/80"><span class="absolute top-0.5 right-1 text-[8px] font-mono font-bold text-slate-600 dark:text-slate-300">■</span><svg class="text-slate-800 dark:text-slate-100" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" d="M2 12h5.5m9 0H22"/><rect x="7.5" y="7.5" width="9" height="9" rx="1" fill="currentColor"/></svg><span data-i18n="modeRigid">ข้อต่อแข็ง</span></button>
+      <button data-mode="support" type="button" class="rib-btn tool-btn"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5L4 16h16L12 5z" fill="currentColor" fill-opacity="0.18"/><path d="M2 16h20M5 16l-2.5 4.5M10 16l-2.5 4.5M15 16l-2.5 4.5M20 16l-2.5 4.5" stroke-width="1.6"/></svg><span data-i18n="modeSupport">ซัปพอร์ต</span></button>
+      <button data-mode="split" type="button" class="rib-btn tool-btn"><svg class="text-teal-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M3 12h6m6 0h6M12 6v12"/></svg><span data-i18n="modeSplit">แบ่งช่วง</span></button>
+      <button data-mode="member_load" type="button" class="rib-btn tool-btn"><svg class="text-rose-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 4v10m0 0l-2-2m2 2l2-2M12 4v10m0 0l-2-2m2 2l2-2M17 4v10m0 0l-2-2m2 2l2-2M3 18h18"/></svg><span data-i18n="modeMemLoad">ใส่โหลดคาน</span></button>
+      <button data-mode="nodal_load" type="button" class="rib-btn tool-btn"><svg class="text-rose-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v13m0 0l-3.5-3.5M12 16l3.5-3.5"/><circle cx="12" cy="19" r="2.2" fill="currentColor"/></svg><span data-i18n="modeNodeLoad">โหลดที่จุด</span></button>
+      <button id="btnComboModal" type="button" class="rib-btn text-purple-600"><span class="font-mono font-bold text-xs leading-none mb-1">1.4D</span><span data-i18n="combo">รวมแรง</span></button>
+      <button id="btnEnvelopeModal" type="button" class="rib-btn text-violet-600"><span class="font-mono font-bold text-xs leading-none mb-1">ENV</span><span>Envelope</span></button>
+      <button data-mode="inspect" type="button" class="rib-btn tool-btn"><svg class="text-blue-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M21 21l-4.35-4.35M11 8v6m-3-3h6"/></svg><span data-i18n="modeInspect">ดูค่าระยะ</span></button>
+      <button data-mode="delete" type="button" class="rib-btn tool-btn text-red-500"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg><span data-i18n="modeDelete">ลบ</span></button>
+    </div>
+    <div class="rib-group">
+      <button data-view="all" type="button" class="rib-btn view-btn min-w-[70px] border-emerald-600 text-emerald-600"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg><span data-i18n="viewAll">กราฟทั้งหมด</span></button>
+      <button data-view="model" type="button" class="rib-btn view-btn view-active"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4-8 4 4 4-6 4 10"/></svg><span data-i18n="viewModel">โครงสร้าง</span></button>
+      <button data-view="reactions" type="button" class="rib-btn view-btn"><span class="font-bold text-base leading-none mb-0.5 text-emerald-500">R</span><span data-i18n="viewR">ปฏิกิริยา</span></button>
+      <button data-view="axial" type="button" class="rib-btn view-btn"><span class="font-bold text-base leading-none mb-0.5 text-sky-500">N</span><span>AFD</span></button>
+      <button data-view="shear" type="button" class="rib-btn view-btn"><span class="font-bold text-base leading-none mb-0.5 text-blue-500">V</span><span>SFD</span></button>
+      <button data-view="moment" type="button" class="rib-btn view-btn"><span class="font-bold text-base leading-none mb-0.5 text-rose-500">M</span><span>BMD</span></button>
+      <button data-view="deflection" type="button" class="rib-btn view-btn"><span class="font-bold text-base leading-none mb-0.5 text-indigo-500">Δ</span><span data-i18n="viewDefl">แอ่นตัว</span></button>
+      <button id="btnAnimate" type="button" class="rib-btn"><svg class="text-indigo-500" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><span id="animBtnText">Animate</span></button>
+      <button id="btnToggleResults" type="button" class="rib-btn min-w-[66px] border-blue-600 text-blue-600"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg><span data-i18n="results">ตารางผล</span></button>
+      <button id="btnCritSummary" type="button" class="rib-btn min-w-[66px] border-amber-500 text-amber-600"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg><span data-i18n="summary">ตารางสรุป</span></button>
+      <button id="btnMatrixViewer" type="button" class="rib-btn min-w-[66px] border-slate-500 text-slate-600"><span class="font-mono font-bold text-xs leading-none mb-1">[K]</span><span data-i18n="matrices">เมตริกซ์</span></button>
+    </div>
+  </nav>
+
+  <!-- ALL DIAGRAMS MINI-BAR -->
+  <div id="allDiagramsBar" class="hidden surface-alt border-b px-3 py-1.5 flex items-center gap-3 overflow-x-auto no-scrollbar shrink-0 text-xs z-10">
+    <span class="font-bold text-emerald-600 shrink-0" data-i18n="layers">ชั้นกราฟ:</span>
+    <label class="flex items-center gap-1 cursor-pointer shrink-0 font-semibold"><input type="checkbox" id="chkAllLoad" checked class="accent-emerald-600"> Load+R</label>
+    <label class="flex items-center gap-1 cursor-pointer shrink-0 font-semibold text-sky-500"><input type="checkbox" id="chkAllAFD" checked class="accent-sky-600"> AFD</label>
+    <label class="flex items-center gap-1 cursor-pointer shrink-0 font-semibold text-blue-500"><input type="checkbox" id="chkAllSFD" checked class="accent-blue-600"> SFD</label>
+    <label class="flex items-center gap-1 cursor-pointer shrink-0 font-semibold text-rose-500"><input type="checkbox" id="chkAllBMD" checked class="accent-rose-600"> BMD</label>
+    <label class="flex items-center gap-1 cursor-pointer shrink-0 font-semibold text-indigo-500"><input type="checkbox" id="chkAllDefl" checked class="accent-indigo-600"> Δ</label>
+    <div class="h-4 w-px bg-slate-400/40 shrink-0"></div>
+    <label class="flex items-center gap-1 cursor-pointer shrink-0 font-semibold"><input type="checkbox" id="chkAllMax" checked class="accent-emerald-600"> <span data-i18n="critPts">จุดสำคัญ</span></label>
+    <label class="flex items-center gap-1 shrink-0 font-semibold"><span data-i18n="scale">สเกล</span>: <input id="allDiagScaleSlider" type="range" min="15" max="110" value="44" class="w-20 accent-emerald-600"></label>
+  </div>
+
+  <!-- FILTER BAR -->
+  <div id="filterBar" class="surface-alt border-b px-3 py-1 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0 text-[11px] z-10">
+    <span class="font-bold text-purple-600 shrink-0" data-i18n="caseLabel">กรณี:</span>
+    <span id="activeComboBadge" class="px-2 py-0.5 rounded bg-purple-500/15 text-purple-600 border border-purple-400/40 font-mono font-bold shrink-0 cursor-pointer">1.0DL+1.0LL</span>
+    <button id="btnEnvelopeToggle" type="button" class="px-2 py-0.5 rounded border font-semibold shrink-0 text-violet-600 border-violet-400/50 hover:bg-violet-500/10">Envelope: ปิด</button>
+    <div class="h-3.5 w-px bg-slate-400/40 shrink-0 mx-0.5"></div>
+    <span class="font-bold opacity-70 shrink-0" data-i18n="loadsLabel">โหลด:</span>
+    <label class="flex items-center gap-1 cursor-pointer shrink-0 font-semibold text-rose-500"><input type="checkbox" id="fltLoadPoint" checked class="accent-rose-500"> Point</label>
+    <label class="flex items-center gap-1 cursor-pointer shrink-0 font-semibold text-blue-500"><input type="checkbox" id="fltLoadDist" checked class="accent-blue-500"> Dist.</label>
+    <label class="flex items-center gap-1 cursor-pointer shrink-0 font-semibold text-purple-500"><input type="checkbox" id="fltLoadMoment" checked class="accent-purple-500"> Moment</label>
+    <label class="flex items-center gap-1 cursor-pointer shrink-0 font-semibold text-red-500"><input type="checkbox" id="fltLoadNodal" checked class="accent-red-500"> Nodal</label>
+    <div class="h-3.5 w-px bg-slate-400/40 shrink-0 mx-0.5"></div>
+    <span class="font-bold opacity-70 shrink-0" data-i18n="critPts">จุดสำคัญ:</span>
+    <label class="flex items-center gap-1 cursor-pointer shrink-0 font-semibold text-emerald-600"><input type="checkbox" id="fltCritMaxMin" checked class="accent-emerald-600"> Max/Min</label>
+    <label class="flex items-center gap-1 cursor-pointer shrink-0 font-semibold text-amber-500"><input type="checkbox" id="fltCritZeroV" checked class="accent-amber-500"> V=0</label>
+    <label class="flex items-center gap-1 cursor-pointer shrink-0 font-semibold text-purple-500"><input type="checkbox" id="fltCritZeroM" checked class="accent-purple-500"> M=0</label>
+    <label class="flex items-center gap-1 cursor-pointer shrink-0 font-semibold text-indigo-500"><input type="checkbox" id="fltCritDefl" checked class="accent-indigo-500"> Δmax</label>
+    <div class="h-3.5 w-px bg-slate-400/40 shrink-0 mx-0.5"></div>
+    <button id="btnToggleBmdSign" type="button" class="px-2 py-0.5 rounded border font-semibold shrink-0 hover:bg-blue-500/10 text-blue-600 border-blue-400/50">BMD: +M ล่าง</button>
+    <button id="btnToggleDiagramLoads" type="button" class="px-2 py-0.5 rounded border font-semibold shrink-0 hover:bg-rose-500/10 text-rose-500 border-rose-400/50">โหลดบนกราฟ: ปิด</button>
+  </div>
+
+  <!-- MULTI-SELECT FLOATING BAR -->
+  <div id="multiSelectBar" class="hidden surface border-b px-3 py-1.5 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0 text-xs z-20">
+    <span id="multiSelectCount" class="font-bold text-cyan-600 shrink-0">เลือกแล้ว 0 ชิ้น</span>
+    <button id="btnMultiSection" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-bold shrink-0">เปลี่ยนหน้าตัด</button>
+    <button id="btnMultiThermal" type="button" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white font-bold shrink-0">ใส่ ΔT</button>
+    <button id="btnMultiTypeRigid" type="button" class="px-2.5 py-1 rounded-lg border font-semibold shrink-0">Rigid</button>
+    <button id="btnMultiTypePin" type="button" class="px-2.5 py-1 rounded-lg border font-semibold shrink-0">Truss</button>
+    <button id="btnMultiDelete" type="button" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white font-bold shrink-0">ลบที่เลือก</button>
+    <button id="btnMultiClear" type="button" class="px-2.5 py-1 rounded-lg border shrink-0">ล้างการเลือก</button>
+  </div>
+
+  <!-- CANVAS CONTAINER -->
+  <div id="canvasContainer" class="canvas-wrap relative flex-1 w-full overflow-hidden">
+    <canvas id="mainCanvas"></canvas>
+    <div id="diagramLoadingOverlay" class="hidden absolute inset-0 z-30 bg-slate-950/35 backdrop-blur-[1.5px] flex items-center justify-center pointer-events-auto">
+      <div class="surface border rounded-2xl shadow-xl px-5 py-3.5 flex items-center gap-3 text-xs font-bold">
+        <span class="w-5 h-5 rounded-full border-2 border-blue-600 border-t-transparent animate-spin shrink-0"></span>
+        <span id="diagramLoadingText">กำลังโหลดกราฟ AFD / SFD / BMD...</span>
+      </div>
+    </div>
+
+    <div id="drawLengthBar" class="hidden absolute top-2.5 right-2.5 z-20 flex flex-wrap items-center gap-1.5 surface/95 backdrop-blur border rounded-xl shadow px-2.5 py-1.5 text-xs">
+      <span class="font-bold text-blue-500">L =</span>
+      <input id="inpDrawLength" type="number" step="0.1" min="0.05" placeholder="ระยะ" class="surface-alt w-20 px-2 py-1 border rounded-lg font-mono text-right">
+      <span id="drawLenUnit" class="font-mono opacity-75">m</span>
+      <button id="btnApplyDrawLength" type="button" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white font-bold">ตกลง</button>
+      <button id="btnConfirmDrawMember" type="button" class="hidden px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold">✓ ยืนยันเพิ่ม</button>
+      <button id="btnCancelDrawMember" type="button" class="hidden px-2.5 py-1 rounded-lg bg-slate-500/20 hover:bg-slate-500/30 font-bold">ยกเลิก</button>
+    </div>
+
+    <div id="singleDiagPill" class="hidden absolute top-2.5 left-2.5 z-10 flex items-center gap-2 surface/95 backdrop-blur border rounded-full shadow px-3 py-1.5 text-[11px] font-semibold">
+      <span id="singleDiagLabel" class="text-blue-500 font-bold">กราฟเดี่ยว</span>
+      <span class="h-3.5 w-px bg-slate-400/40"></span>
+      <label class="flex items-center gap-1 cursor-pointer select-none"><input type="checkbox" id="chkQuickShowLoads" class="accent-rose-500"><span data-i18n="showLoads">แสดงโหลด</span></label>
+      <label class="flex items-center gap-1 cursor-pointer select-none"><input type="checkbox" id="chkQuickShowCrit" checked class="accent-amber-500"><span data-i18n="critPts">จุดสำคัญ</span></label>
+    </div>
+
+    <div id="quickCanvasBar" class="no-print absolute top-2.5 left-2.5 z-20 flex flex-wrap items-center gap-1 surface/95 backdrop-blur border rounded-xl shadow px-2 py-1 text-[11px]">
+      <button data-qmode="move" type="button" class="qtool px-2 py-1 rounded-lg font-bold bg-blue-600 text-white">เลือก/ลาก</button>
+      <button data-qmode="add_node" type="button" class="qtool px-2 py-1 rounded-lg font-semibold hover:bg-blue-500/15">+ โหนด</button>
+      <button data-qmode="member_rigid" type="button" class="qtool px-2 py-1 rounded-lg font-semibold hover:bg-blue-500/15">เชื่อมคาน</button>
+      <button data-qmode="delete" type="button" class="qtool px-2 py-1 rounded-lg font-semibold text-rose-500 hover:bg-rose-500/15">ลบ</button>
+      <button id="btnQuickFit" type="button" class="px-2 py-1 rounded-lg font-semibold hover:bg-slate-500/15">Fit</button>
+      <span class="h-3.5 w-px bg-slate-400/40 mx-0.5"></span>
+      <select id="selQuickTemplate" class="surface-alt border rounded-lg px-1.5 py-1 text-[11px] font-semibold">
+        <option value="">Templates...</option>
+        <option value="beam2">คาน 2 ช่วง</option>
+        <option value="truss">โครงถัก (Truss)</option>
+        <option value="frame1">เฟรม 1 ชั้น</option>
+      </select>
+      <button id="btnExportJson2" type="button" class="px-2 py-1 rounded-lg font-semibold hover:bg-slate-500/15">Export JSON</button>
+      <button id="btnImportJson2" type="button" class="px-2 py-1 rounded-lg font-semibold hover:bg-slate-500/15">Import JSON</button>
+      <button id="btnDiagOpen" type="button" class="px-2 py-1 rounded-lg font-bold bg-amber-500/20 text-amber-600 border border-amber-400/50">ตรวจโมเดล</button>
+      <button id="btnToggleSidePanel" type="button" class="px-2 py-1 rounded-lg font-bold bg-slate-800 text-white">แผงผลลัพธ์</button>
+    </div>
+
+    <aside id="rightPanel" class="no-print surface border-l shadow-xl w-72 sm:w-80 max-w-[85vw] h-full absolute top-0 right-0 z-20 flex flex-col text-xs overflow-hidden hidden">
+      <div class="px-3 py-2 bg-slate-900 text-white flex items-center justify-between shrink-0">
+        <span class="font-bold">ผลวิเคราะห์ & คุณสมบัติ</span>
+        <button id="btnCloseRightPanel" type="button" class="text-lg leading-none">&times;</button>
+      </div>
+      <div class="p-2.5 overflow-y-auto space-y-3 flex-1">
+        <div class="surface-alt border rounded-xl p-2 space-y-1.5">
+          <div class="font-bold opacity-80">ซัพพอร์ตด่วน (โหนดที่เลือก/ล่าสุด: <span id="lblActiveNode" class="font-mono text-blue-500">-</span>)</div>
+          <div class="grid grid-cols-4 gap-1">
+            <button data-qsup="pin" type="button" class="qsup py-1 rounded border font-bold hover:bg-blue-500/15">Pin</button>
+            <button data-qsup="roller" type="button" class="qsup py-1 rounded border font-bold hover:bg-blue-500/15">Roller</button>
+            <button data-qsup="fix" type="button" class="qsup py-1 rounded border font-bold hover:bg-blue-500/15">Fixed</button>
+            <button data-qsup="none" type="button" class="qsup py-1 rounded border font-bold hover:bg-blue-500/15">Free</button>
+          </div>
+        </div>
+        <div class="surface-alt border rounded-xl p-2 space-y-1.5">
+          <div class="font-bold opacity-80">แรงโหนดด่วน (Fx, Fy, Mz)</div>
+          <div class="grid grid-cols-3 gap-1">
+            <input id="qFx" type="number" step="1" placeholder="Fx" class="surface border rounded px-1.5 py-1 font-mono">
+            <input id="qFy" type="number" step="1" placeholder="Fy" class="surface border rounded px-1.5 py-1 font-mono">
+            <input id="qMz" type="number" step="1" placeholder="Mz" class="surface border rounded px-1.5 py-1 font-mono">
+          </div>
+          <button id="btnApplyQuickLoad" type="button" class="w-full py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold">ใส่แรงที่โหนด</button>
+        </div>
+        <div class="surface-alt border rounded-xl p-2 space-y-1">
+          <div class="font-bold text-emerald-600">Reactions (Rx, Ry, Mz)</div>
+          <div id="sideReactionsBox" class="font-mono text-[11px] max-h-36 overflow-auto space-y-0.5 opacity-90">ยังไม่มีผลวิเคราะห์</div>
+        </div>
+        <div class="surface-alt border rounded-xl p-2 space-y-1">
+          <div class="font-bold text-blue-500">Member Forces (N, V, |M|)</div>
+          <div id="sideMemberForcesBox" class="font-mono text-[11px] max-h-48 overflow-auto space-y-0.5 opacity-90">ยังไม่มีผลวิเคราะห์</div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="no-print absolute bottom-3 right-3 flex flex-col gap-1.5 z-10">
+      <button id="btnZoomIn" type="button" title="Zoom In" class="surface w-9 h-9 rounded-lg border shadow flex items-center justify-center font-bold text-lg">+</button>
+      <button id="btnZoomOut" type="button" title="Zoom Out" class="surface w-9 h-9 rounded-lg border shadow flex items-center justify-center font-bold text-lg">−</button>
+      <button id="btnFit" type="button" title="Fit View" class="surface w-9 h-9 rounded-lg border shadow flex items-center justify-center">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+      </button>
+    </div>
+
+    <div id="toast" class="hidden pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 bg-slate-900/95 text-white text-xs font-medium px-4 py-2 rounded-full shadow-lg z-50 whitespace-nowrap border border-slate-700"></div>
+  </div>
+
+  <!-- COLLAPSIBLE RESULTS BOTTOM PANEL -->
+  <section id="resultsPanel" class="hidden surface border-t-2 shadow-inner shrink-0 flex flex-col h-56 sm:h-64 z-20">
+    <div class="surface-alt flex items-center justify-between border-b px-2 shrink-0">
+      <div class="flex overflow-x-auto no-scrollbar text-xs font-semibold">
+        <button data-rtab="envelope" type="button" class="rtab px-3 py-2 border-b-2 border-blue-600 text-blue-500 shrink-0">Design Envelope</button>
+        <button data-rtab="reactions" type="button" class="rtab px-3 py-2 border-b-2 border-transparent text-slate-500 shrink-0">Reactions & Disp.</button>
+        <button data-rtab="forces" type="button" class="rtab px-3 py-2 border-b-2 border-transparent text-slate-500 shrink-0">Member End Forces</button>
+        <button data-rtab="checks" type="button" class="rtab px-3 py-2 border-b-2 border-transparent text-slate-500 shrink-0">Stress & Defl. Check</button>
+      </div>
+      <button id="btnCloseResults" type="button" class="px-2 py-1 opacity-70 hover:opacity-100 font-bold text-lg leading-none">&times;</button>
+    </div>
+    <div id="resultsContent" class="flex-1 overflow-auto p-2.5 text-xs"></div>
+  </section>
+
+  <!-- BOTTOM STATUS BAR -->
+  <footer class="status-bar px-3 py-1 flex items-center justify-between text-[11px] font-mono shrink-0 z-30 gap-3 overflow-x-auto no-scrollbar">
+    <div class="flex items-center gap-3 shrink-0">
+      <span id="hintText" class="font-sans text-amber-300 font-medium">เลือก/ย้าย: ลากจุดต่อหรือคาน (แตะ 2 ครั้งที่จุดต่อเพื่อแก้พิกัด)</span>
+      <span id="statLen" class="text-sky-300 font-semibold hidden"></span>
+    </div>
+    <div class="flex items-center gap-3 shrink-0">
+      <span id="statCoord">X: 0.00, Y: 0.00 m</span>
+      <span id="statGrid" class="opacity-70">Grid: 1×1</span>
+      <span id="statCounts" class="opacity-70">N:0 M:0</span>
+    </div>
+    <span class="opacity-70 font-sans">Hongte Structor Pro max</span>
+  </footer>
+
+  <div id="printReportView"></div>
+
+  <!-- MODALS -->
+  <div id="diagModal" class="hidden fixed inset-0 bg-slate-950/65 backdrop-blur-[2px] z-50 flex items-center justify-center p-4">
+    <div class="modal-enter surface w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden border flex flex-col max-h-[88vh]">
+      <div class="px-4 py-3 bg-slate-900 text-white flex justify-between items-center shrink-0"><h3 class="font-bold text-sm">🩺 ตรวจโมเดล & Auto-Clean (#diagModal)</h3><button data-close="diagModal" type="button" class="text-xl leading-none">&times;</button></div>
+      <div class="p-3 border-b surface-alt flex flex-wrap items-center gap-2 text-xs shrink-0"><button id="btnRevalidate" type="button" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white font-bold">ตรวจซ้ำ</button><button id="btnAutoClean" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold">Auto-Clean จุดที่ปลอดภัย</button><button id="btnUndoAutoClean" type="button" class="px-3 py-1.5 rounded-lg bg-amber-600 text-white font-bold disabled:opacity-40" disabled>Undo Auto-Clean</button></div>
+      <div id="diagIssueList" class="p-3 overflow-y-auto space-y-2 text-xs flex-1"></div>
+    </div>
+  </div>
+  <div id="wizardModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-[2px] z-50 flex items-center justify-center p-4">
+    <div class="modal-enter surface w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden border">
+      <div class="px-4 py-3 bg-slate-900 text-white flex justify-between items-center"><h3 class="font-bold text-sm" data-i18n="examplesTitle">ตัวอย่างโครงสร้าง (Examples)</h3><button data-close="wizardModal" type="button" class="text-xl leading-none">&times;</button></div>
+      <div class="p-3 space-y-2 text-xs">
+        <button data-tpl="beam1" type="button" class="surface-alt w-full text-left p-3 rounded-xl border hover:border-blue-500 transition"><div class="font-bold text-sm">Simple Beam (6m)</div><div class="opacity-70">Pin-Roller • Uniform + Point Load</div></button>
+        <button data-tpl="beam3" type="button" class="surface-alt w-full text-left p-3 rounded-xl border hover:border-blue-500 transition"><div class="font-bold text-sm">Continuous Beam (3 Spans, 12m)</div><div class="opacity-70">Uniform + Point + Triangular (DL & LL)</div></button>
+        <button data-tpl="portal" type="button" class="surface-alt w-full text-left p-3 rounded-xl border hover:border-blue-500 transition"><div class="font-bold text-sm">Portal Frame (10m × 5m)</div><div class="opacity-70">Fixed Base • DL + Lateral WL</div></button>
+        <button data-tpl="truss" type="button" class="surface-alt w-full text-left p-3 rounded-xl border hover:border-blue-500 transition"><div class="font-bold text-sm">Simple Truss (8m × 3m)</div><div class="opacity-70">5 Pin Members • Apex Load 20 kN</div></button>
+        <button data-tpl="clear" type="button" class="w-full text-left p-3 rounded-xl border border-red-400/50 bg-red-500/10 hover:bg-red-500/20 text-red-500 font-bold transition" data-i18n="clearAll">ล้างหน้าจอทั้งหมด (Clear All)</button>
+      </div>
+    </div>
+  </div>
+  <div id="comboModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-[2px] z-50 flex items-center justify-center p-4">
+    <div class="modal-enter surface w-full max-w-md rounded-2xl shadow-2xl overflow-hidden border">
+      <div class="px-4 py-3 bg-slate-900 text-white flex justify-between items-center"><h3 class="font-bold text-sm" data-i18n="comboTitle">กรณีน้ำหนักบรรทุกและการรวมแรง</h3><button data-close="comboModal" type="button" class="text-xl leading-none">&times;</button></div>
+      <div class="p-4 space-y-3 text-xs">
+        <div class="font-bold opacity-80" data-i18n="comboPresets">สูตรมาตรฐาน (Presets)</div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" data-combo="1,1,0,0,0" class="combo-preset surface-alt border rounded-lg py-2 px-2 font-mono font-bold hover:border-purple-500">1.0DL + 1.0LL</button>
+          <button type="button" data-combo="1.4,1.7,0,0,0" class="combo-preset surface-alt border rounded-lg py-2 px-2 font-mono font-bold hover:border-purple-500">1.4DL + 1.7LL (SDM)</button>
+          <button type="button" data-combo="1.2,1.6,0,0,0" class="combo-preset surface-alt border rounded-lg py-2 px-2 font-mono font-bold hover:border-purple-500">1.2DL + 1.6LL (LRFD)</button>
+          <button type="button" data-combo="1.2,1.0,1.0,0,1.0" class="combo-preset surface-alt border rounded-lg py-2 px-2 font-mono font-bold hover:border-purple-500">1.2DL+1.0LL+1.0WL+1.0T</button>
+        </div>
+        <div class="pt-2 border-t border-slate-300/40"><div class="font-bold opacity-80 mb-1.5" data-i18n="comboCustom">กำหนดตัวคูณเอง</div><div class="grid grid-cols-5 gap-1.5"><div><label class="font-bold text-blue-500">DL</label><input id="cmbDL" type="number" step="0.1" value="1" class="surface-alt w-full mt-1 px-1.5 py-1.5 border rounded-lg font-mono"></div><div><label class="font-bold text-emerald-500">LL</label><input id="cmbLL" type="number" step="0.1" value="1" class="surface-alt w-full mt-1 px-1.5 py-1.5 border rounded-lg font-mono"></div><div><label class="font-bold text-amber-500">WL</label><input id="cmbWL" type="number" step="0.1" value="0" class="surface-alt w-full mt-1 px-1.5 py-1.5 border rounded-lg font-mono"></div><div><label class="font-bold text-rose-500">EQ</label><input id="cmbEQ" type="number" step="0.1" value="0" class="surface-alt w-full mt-1 px-1.5 py-1.5 border rounded-lg font-mono"></div><div><label class="font-bold text-orange-500">T</label><input id="cmbT" type="number" step="0.1" value="0" class="surface-alt w-full mt-1 px-1.5 py-1.5 border rounded-lg font-mono"></div></div></div>
+        <div class="pt-2 border-t border-slate-300/40 space-y-2"><label class="flex items-center gap-2 font-bold cursor-pointer"><input id="chkSelfWeight" type="checkbox" class="accent-blue-600"><span>เปิด Self-Weight อัตโนมัติ (γ × A เข้ากรณี DL)</span></label><div class="grid grid-cols-2 gap-2"><div><label class="opacity-75">γ (kN/m³)</label><input id="inpGamma" type="number" step="0.1" value="78.5" class="surface-alt w-full mt-1 px-2 py-1 border rounded-lg font-mono"></div><div><label class="opacity-75">α (1/°C)</label><input id="inpAlpha" type="number" step="1e-6" value="1.2e-5" class="surface-alt w-full mt-1 px-2 py-1 border rounded-lg font-mono"></div></div></div>
+        <button id="btnApplyCombo" type="button" class="w-full py-2 bg-purple-600 hover:bg-purple-500 text-white font-bold rounded-xl shadow" data-i18n="applyCombo">นำไปใช้และคำนวณใหม่</button>
+      </div>
+    </div>
+  </div>
+  <div id="envelopeModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-[2px] z-50 flex items-center justify-center p-4">
+    <div class="modal-enter surface w-full max-w-md rounded-2xl shadow-2xl overflow-hidden border">
+      <div class="px-4 py-3 bg-slate-900 text-white flex justify-between items-center"><h3 class="font-bold text-sm">Load Combinations Envelope</h3><button data-close="envelopeModal" type="button" class="text-xl leading-none">&times;</button></div>
+      <div class="p-4 space-y-3 text-xs"><div id="envelopeList" class="space-y-1.5 max-h-56 overflow-y-auto"></div><div class="grid grid-cols-5 gap-1 pt-2 border-t"><input id="envName" placeholder="Name" class="surface-alt px-1.5 py-1 border rounded font-mono col-span-1"><input id="envDL" type="number" step="0.1" value="1.2" class="surface-alt px-1.5 py-1 border rounded font-mono"><input id="envLL" type="number" step="0.1" value="1.6" class="surface-alt px-1.5 py-1 border rounded font-mono"><input id="envWL" type="number" step="0.1" value="0" class="surface-alt px-1.5 py-1 border rounded font-mono"><button id="btnAddEnvCombo" type="button" class="bg-violet-600 text-white font-bold rounded">+Add</button></div><button id="btnRunEnvelope" type="button" class="w-full py-2 bg-violet-600 hover:bg-violet-500 text-white font-bold rounded-xl shadow">รัน Envelope ทั้งหมดและแสดงกราฟ</button></div>
+    </div>
+  </div>
+  <div id="sectionModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-[2px] z-50 flex items-center justify-center p-4">
+    <div class="modal-enter surface w-full max-w-md rounded-2xl shadow-2xl overflow-hidden border">
+      <div class="px-4 py-3 bg-slate-900 text-white flex justify-between items-center"><h3 class="font-bold text-sm" data-i18n="sectionTitle">คลังหน้าตัดและเครื่องคิดเลข</h3><button data-close="sectionModal" type="button" class="text-xl leading-none">&times;</button></div>
+      <div class="p-4 space-y-3 text-xs">
+        <div class="grid grid-cols-3 gap-1.5"><button type="button" data-sec="0.00635,4.72e-5" class="sec-preset surface-alt border rounded-lg py-1.5 font-mono font-bold hover:border-indigo-500">H-200x200</button><button type="button" data-sec="0.00377,4.05e-5" class="sec-preset surface-alt border rounded-lg py-1.5 font-mono font-bold hover:border-indigo-500">WF-250x125</button><button type="button" data-sec="0.00142,3.18e-6" class="sec-preset surface-alt border rounded-lg py-1.5 font-mono font-bold hover:border-indigo-500">C-120x60</button></div>
+        <div class="pt-2 border-t border-slate-300/40 space-y-2"><div class="font-bold opacity-80">Shape Calculator (<span id="secUnitL">m</span>)</div><select id="secShape" class="surface-alt w-full px-2 py-1.5 border rounded-lg"><option value="rect">Rectangle (b × h)</option><option value="circle">Circle (d)</option><option value="hollow">Hollow Rectangle (B × H, t)</option><option value="ibeam">I-Beam / H-Beam (bf, tf, d, tw)</option></select><div id="secInputs" class="grid grid-cols-2 gap-2"></div><div class="surface-alt border rounded-lg p-2 flex justify-between font-mono font-bold"><span>A = <span id="secOutA">0.0100</span></span><span>I = <span id="secOutI">1.00e-4</span></span></div></div>
+        <div class="flex gap-2"><button id="btnApplySectionSelected" type="button" class="flex-1 py-2 bg-cyan-600 hover:bg-cyan-500 text-white font-bold rounded-xl shadow">ใช้กับที่เลือก</button><button id="btnApplySectionAll" type="button" class="flex-1 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow" data-i18n="applySecAll">นำไปใช้กับองค์อาคารทั้งหมด</button></div>
+      </div>
+    </div>
+  </div>
+  <div id="matrixModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-[2px] z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="modal-enter surface w-full sm:max-w-4xl rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden max-h-[88vh] flex flex-col border">
+      <div class="px-4 py-3 bg-slate-900 text-white flex justify-between items-center shrink-0"><h3 class="font-bold text-sm" data-i18n="matrixTitle">เมตริกซ์ความแข็งแกร่ง [k], [T], [K]</h3><button data-close="matrixModal" type="button" class="text-xl leading-none">&times;</button></div>
+      <div class="surface-alt border-b px-3 py-2 flex flex-wrap items-center gap-2 text-xs shrink-0"><div class="flex gap-1"><button data-mtab="globalK" type="button" class="mtab px-2.5 py-1 rounded bg-slate-800 text-white font-bold">Global [K]</button><button data-mtab="localK" type="button" class="mtab px-2.5 py-1 rounded border font-semibold">Local [k]</button><button data-mtab="transT" type="button" class="mtab px-2.5 py-1 rounded border font-semibold">Trans [T]</button><button data-mtab="vecs" type="button" class="mtab px-2.5 py-1 rounded border font-semibold">{F} & {d}</button></div><select id="selMatrixMember" class="surface border rounded px-2 py-1 text-xs font-mono"></select><div class="ml-auto flex gap-1.5"><button id="btnCopyMatrix" type="button" class="px-2.5 py-1 rounded border font-semibold hover:bg-blue-500/10">Copy</button><button id="btnCsvMatrix" type="button" class="px-2.5 py-1 rounded bg-emerald-600 text-white font-bold">CSV</button></div></div>
+      <div id="matrixContent" class="p-3 overflow-auto flex-1 font-mono text-[10px]"></div>
+    </div>
+  </div>
+  <div id="settingsModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-[2px] z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="modal-enter surface w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col border">
+      <div class="px-4 py-3 bg-slate-900 text-white flex justify-between items-center shrink-0"><h3 class="font-bold text-sm">⚙️ <span data-i18n="settingsTitle">ตั้งค่าการแสดงผล (Settings)</span></h3><button data-close="settingsModal" type="button" class="text-xl leading-none">&times;</button></div>
+      <div class="p-4 overflow-y-auto space-y-4 text-xs">
+        <div class="grid grid-cols-2 gap-2"><button type="button" id="btnThemeLight" class="py-2.5 px-3 rounded-xl border font-bold flex items-center justify-center gap-2 transition">☀️ Light</button><button type="button" id="btnThemeDark" class="py-2.5 px-3 rounded-xl border font-bold flex items-center justify-center gap-2 transition">🌙 Dark</button></div>
+        <div class="pt-3 border-t border-slate-300/40"><div class="grid grid-cols-2 gap-2 mb-2.5"><button type="button" id="btnMemStyleSolid" class="py-2 px-3 rounded-xl border font-bold flex items-center justify-center gap-1.5 transition">▭ <span data-i18n="styleSolid">แท่ง (Solid)</span></button><button type="button" id="btnMemStyleLine" class="py-2 px-3 rounded-xl border font-bold flex items-center justify-center gap-1.5 transition">╱ <span data-i18n="styleLine">เส้น (Line)</span></button></div><label class="flex justify-between font-semibold mb-1"><span data-i18n="profThick">ความหนารูปทรง</span><span id="lblProfThick" class="font-mono text-blue-500">10 px</span></label><input id="inpProfThick" type="range" min="6" max="22" step="1" class="w-full accent-blue-600"></div>
+        <div class="space-y-2.5 pt-3 border-t border-slate-300/40">
+          <div><label class="flex justify-between font-semibold mb-1"><span data-i18n="symSize">ขนาดซัพพอร์ตและข้อต่อ</span><span id="lblSymSize" class="font-mono text-blue-500">1.15x</span></label><input id="inpSymSize" type="range" min="0.6" max="2.0" step="0.05" class="w-full accent-blue-600"></div>
+          <div><label class="flex justify-between font-semibold mb-1"><span data-i18n="fontSize">ขนาดตัวอักษร/ป้ายค่า</span><span id="lblFontSize" class="font-mono text-blue-500">13 px</span></label><input id="inpFontSize" type="range" min="10" max="20" step="1" class="w-full accent-blue-600"></div>
+          <div><label class="flex justify-between font-semibold mb-1"><span data-i18n="memWidth">ความหนาเส้นโครงสร้าง</span><span id="lblMemWidth" class="font-mono text-blue-500">4 px</span></label><input id="inpMemWidth" type="range" min="2" max="8" step="0.5" class="w-full accent-blue-600"></div>
+          <div><label class="flex justify-between font-semibold mb-1"><span data-i18n="loadScale">สเกลลูกศรโหลด</span><span id="lblLoadScale" class="font-mono text-rose-500">1.0x</span></label><input id="inpLoadScale" type="range" min="0.6" max="1.8" step="0.1" class="w-full accent-rose-500"></div>
+        </div>
+        <div class="space-y-3 pt-3 border-t border-slate-300/40">
+          <div class="grid grid-cols-2 gap-2.5"><div><label class="font-semibold opacity-75">Grid X</label><input id="inpGridX" type="number" step="0.1" min="0.1" class="surface-alt w-full mt-1 px-2.5 py-1.5 border rounded-lg"></div><div><label class="font-semibold opacity-75">Grid Y</label><input id="inpGridY" type="number" step="0.1" min="0.1" class="surface-alt w-full mt-1 px-2.5 py-1.5 border rounded-lg"></div><div><label class="font-semibold opacity-75">Snap X</label><input id="inpSnapX" type="number" step="0.05" min="0.05" class="surface-alt w-full mt-1 px-2.5 py-1.5 border rounded-lg"></div><div><label class="font-semibold opacity-75">Snap Y</label><input id="inpSnapY" type="number" step="0.05" min="0.05" class="surface-alt w-full mt-1 px-2.5 py-1.5 border rounded-lg"></div></div>
+          <div><label class="flex justify-between font-semibold mb-1"><span data-i18n="diagHeight">สเกลความสูงกราฟ</span><span id="lblDiagH" class="font-mono text-blue-500">46 px</span></label><input id="inpDiagScale" type="range" min="15" max="120" class="w-full accent-blue-600"></div>
+          <div><label class="flex justify-between font-semibold mb-1"><span data-i18n="deflScale">สเกลการแอ่นตัว</span><span id="lblDeflS" class="font-mono text-indigo-500">80x</span></label><input id="inpDeflScale" type="range" min="1" max="500" class="w-full accent-indigo-600"></div>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <div><label class="font-semibold opacity-75">σ_allow (MPa)</label><input id="inpAllowStress" type="number" step="10" value="235" class="surface-alt w-full mt-1 px-2 py-1 border rounded-lg font-mono"></div>
+            <div><label class="font-semibold opacity-75">Defl Limit</label><select id="selDeflLimit" class="surface-alt w-full mt-1 px-2 py-1 border rounded-lg font-mono"><option value="240">L/240</option><option value="360">L/360</option></select></div>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input id="chkShowGrid" type="checkbox" class="accent-blue-600"> Grid</label>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input id="chkShowNodeId" type="checkbox" class="accent-blue-600"> Node ID</label>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input id="chkShowMemId" type="checkbox" class="accent-blue-600"> Member ID</label>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input id="chkShowDim" type="checkbox" class="accent-blue-600"> Dimension</label>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input id="chkShowAngles" type="checkbox" class="accent-fuchsia-500"> Show Angles</label>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input id="chkOrthoMode" type="checkbox" class="accent-amber-500"> Ortho Mode</label>
+            <label class="flex items-center gap-1.5 col-span-2 cursor-pointer"><input id="chkShowMax" type="checkbox" class="accent-blue-600"> Critical Points</label>
+            <label class="flex items-center gap-1.5 col-span-2 cursor-pointer"><input id="chkShowLoadsInSingle" type="checkbox" class="accent-rose-500"> Show loads in single diagram</label>
+            <label class="flex items-center gap-1.5 col-span-2 cursor-pointer"><input id="chkBmdPosBottom" type="checkbox" checked class="accent-blue-600"> BMD: +M on Tension Side (Bottom)</label>
+          </div>
+        </div>
+      </div>
+      <div class="surface-alt px-4 py-3 border-t flex items-center justify-between gap-2 shrink-0"><button id="btnResetSettings" type="button" class="px-3 py-2 border rounded-xl text-xs font-semibold hover:bg-red-500/10 text-red-500" data-i18n="reset">คืนค่าเริ่มต้น</button><button id="btnApplySettings" type="button" class="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl shadow" data-i18n="saveClose">บันทึกและปิด</button></div>
+    </div>
+  </div>
+  <div id="summaryModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-[2px] z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="modal-enter surface w-full sm:max-w-3xl rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden max-h-[85vh] flex flex-col border">
+      <div class="px-4 py-3 bg-slate-900 text-white flex justify-between items-center shrink-0"><h3 class="font-bold text-sm" data-i18n="summaryTitle">ตารางสรุปจุดสำคัญ</h3><div class="flex items-center gap-2"><button id="btnCsvSummary" type="button" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-xs font-bold">CSV</button><button data-close="summaryModal" type="button" class="text-xl leading-none">&times;</button></div></div>
+      <div id="critSummaryBody" class="p-3 overflow-auto text-xs"></div>
+      <div class="surface-alt px-4 py-2 border-t text-[11px] opacity-75 shrink-0" data-i18n="tapRowHint">แตะที่แถวองค์อาคารเพื่อไฮไลท์บนกราฟ</div>
+    </div>
+  </div>
+  <div id="splitModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-[2px] z-50 flex items-center justify-center p-4">
+    <div class="modal-enter surface w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden border">
+      <div class="px-4 py-3 bg-slate-900 text-white flex justify-between items-center"><h3 id="splitTitle" class="font-bold text-sm">แบ่งช่วงองค์อาคาร</h3><button data-close="splitModal" type="button" class="text-xl leading-none">&times;</button></div>
+      <div class="p-4 space-y-3 text-xs">
+        <label class="surface-alt flex items-start gap-2 p-2.5 border rounded-xl cursor-pointer"><input type="radio" name="splitMode" value="half" checked class="mt-0.5 accent-teal-600"><div><div class="font-bold">2 Equal Parts</div><div class="opacity-70">L/2, L/2</div></div></label>
+        <label class="surface-alt flex items-start gap-2 p-2.5 border rounded-xl cursor-pointer"><input type="radio" name="splitMode" value="dist" class="mt-0.5 accent-teal-600"><div class="flex-1"><div class="font-bold">Distance x from start</div><div class="mt-1.5 flex items-center gap-2"><span>x =</span><input id="inpSplitDist" type="number" step="0.1" min="0.01" class="surface w-24 px-2 py-1 border rounded-lg font-mono"><span id="splitUnitL">m</span></div></div></label>
+        <label class="surface-alt flex items-start gap-2 p-2.5 border rounded-xl cursor-pointer"><input type="radio" name="splitMode" value="equalN" class="mt-0.5 accent-teal-600"><div class="flex-1"><div class="font-bold">n Equal Parts</div><div class="mt-1.5 flex items-center gap-2"><span>n =</span><input id="inpSplitN" type="number" step="1" min="2" max="20" value="3" class="surface w-20 px-2 py-1 border rounded-lg font-mono"></div></div></label>
+        <button id="btnConfirmSplit" type="button" class="w-full py-2 bg-teal-600 hover:bg-teal-500 text-white font-bold rounded-xl shadow">OK</button>
+      </div>
+    </div>
+  </div>
+  <div id="editModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-[2px] z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="modal-enter surface w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden max-h-[88vh] flex flex-col border">
+      <div class="px-4 py-3 bg-slate-900 text-white flex justify-between items-center shrink-0"><h3 id="editModalTitle" class="font-bold text-sm">แก้ไขคุณสมบัติ</h3><button data-close="editModal" type="button" class="text-xl leading-none">&times;</button></div>
+      <div id="editModalBody" class="p-4 overflow-y-auto space-y-3 text-xs"></div>
+      <div class="surface-alt px-4 py-3 border-t flex items-center justify-end gap-2 shrink-0"><button data-close="editModal" type="button" class="px-4 py-2 rounded-xl border text-xs font-semibold" data-i18n="cancel">ยกเลิก</button><button id="btnSaveEdit" type="button" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow" data-i18n="save">บันทึก</button></div>
+    </div>
+  </div>
+  <div id="inspectModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-[2px] z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="modal-enter surface w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col border">
+      <div class="px-4 py-3 bg-slate-900 text-white flex justify-between items-center shrink-0"><h3 id="inspectTitle" class="font-bold text-sm">ดูค่าแรงภายใน</h3><button data-close="inspectModal" type="button" class="text-xl leading-none">&times;</button></div>
+      <div class="p-4 overflow-y-auto space-y-3 text-xs">
+        <div class="flex items-center gap-2"><span class="font-bold shrink-0">x:</span><input id="inspXSlider" type="range" min="0" max="1000" value="500" class="flex-1 accent-blue-600"><input id="inspXInput" type="number" step="0.01" min="0" value="0" class="surface-alt w-20 px-2 py-1 border rounded-lg font-mono text-right"><span id="inspUnitL" class="font-mono shrink-0">m</span><span id="inspLMax" class="opacity-60 font-mono shrink-0">/ 6.00</span></div>
+        <div class="grid grid-cols-4 gap-2 text-center"><div class="surface-alt border rounded-xl p-2"><div class="text-[10px] opacity-70">Axial (N)</div><div id="inspValN" class="font-mono font-bold text-sky-500 text-sm">0.00</div></div><div class="surface-alt border rounded-xl p-2"><div class="text-[10px] opacity-70">Shear (V)</div><div id="inspValV" class="font-mono font-bold text-blue-500 text-sm">0.00</div></div><div class="surface-alt border rounded-xl p-2"><div class="text-[10px] opacity-70">Moment (M)</div><div id="inspValM" class="font-mono font-bold text-rose-500 text-sm">0.00</div></div><div class="surface-alt border rounded-xl p-2"><div class="text-[10px] opacity-70">Defl (Δ)</div><div id="inspValD" class="font-mono font-bold text-indigo-500 text-sm">0.0000</div></div></div>
+        <div class="border rounded-xl overflow-hidden bg-white dark:bg-slate-900"><canvas id="inspectCanvas" class="w-full h-40 block"></canvas></div>
+        <div id="inspExtremes" class="space-y-1"></div>
+      </div>
+    </div>
+  </div>
+  <div id="unitModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-[2px] z-50 flex items-center justify-center p-4">
+    <div class="modal-enter surface w-full max-w-xs rounded-2xl shadow-2xl overflow-hidden border">
+      <div class="px-4 py-3 bg-slate-900 text-white flex justify-between items-center"><h3 class="font-bold text-sm" data-i18n="unitTitle">เปลี่ยนหน่วย (Units)</h3><button data-close="unitModal" type="button" class="text-xl leading-none">&times;</button></div>
+      <div class="p-4 space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-2"><div><label class="font-semibold opacity-75">Force</label><select id="selForceUnit" class="surface-alt w-full mt-1 px-2 py-1.5 border rounded-lg"><option value="kN">kN</option><option value="kg">kg</option><option value="ton">ton</option><option value="N">N</option><option value="lb">lb</option></select></div><div><label class="font-semibold opacity-75">Length</label><select id="selLenUnit" class="surface-alt w-full mt-1 px-2 py-1.5 border rounded-lg"><option value="m">m</option><option value="cm">cm</option><option value="mm">mm</option><option value="ft">ft</option></select></div></div>
+        <label class="flex items-center gap-2 cursor-pointer font-semibold"><input id="chkConvertData" type="checkbox" checked class="accent-blue-600"><span data-i18n="convertValues">แปลงค่าตัวเลขในโครงสร้างด้วย</span></label>
+        <button id="btnApplyUnit" type="button" class="w-full py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl shadow" data-i18n="save">บันทึก</button>
+      </div>
+    </div>
+  </div>
+  <div id="exportImgModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-[2px] z-50 flex items-center justify-center p-3 sm:p-4">
+    <div class="modal-enter surface w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden border flex flex-col max-h-[90vh]">
+      <div class="px-4 py-3 bg-slate-900 text-white flex justify-between items-center shrink-0"><h3 class="font-bold text-sm">📷 บันทึก / แชร์รูปภาพ (Save Image • Auto-Fit)</h3><button data-close="exportImgModal" type="button" class="text-xl leading-none">&times;</button></div>
+      <div class="p-3 sm:p-4 overflow-y-auto flex-1 flex flex-col items-center gap-3"><div class="w-full bg-white border border-slate-300 rounded-xl overflow-hidden shadow-inner p-1 flex items-center justify-center"><img id="exportPreviewImg" alt="SUTStructor Diagram" class="w-full h-auto max-h-[55vh] object-contain rounded-lg select-auto" /></div></div>
+      <div class="surface-alt px-3 sm:px-4 py-3 border-t flex flex-wrap items-center justify-end gap-2 shrink-0"><button id="btnCopyExportImg" type="button" class="px-3.5 py-2 rounded-xl border text-xs font-semibold hover:bg-blue-500/10">คัดลอกรูปภาพ</button><button id="btnShareExportImg" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow">แชร์ / บันทึกรูป</button><button id="btnDownloadExportImg" type="button" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow">ดาวน์โหลด PNG</button></div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+  const MAX_DECIMALS = 10;
+
+  const I18N = {
+    th: { settings: 'ตั้งค่า', analyze: 'วิเคราะห์', examples: 'ตัวอย่าง', clear: 'ล้างจอ', section: 'หน้าตัด', modeMove: 'เลือก/ย้าย', modeFrame: 'วาดคาน', modeTruss: 'วาด Truss', modeHinge: 'ข้อต่อหมุน', modeRigid: 'ข้อต่อแข็ง', modeSupport: 'ซัปพอร์ต', modeSplit: 'แบ่งช่วง', modeMemLoad: 'ใส่โหลดคาน', modeNodeLoad: 'โหลดที่จุด', combo: 'รวมแรง', modeInspect: 'ดูค่าระยะ', modeDelete: 'ลบ', viewAll: 'กราฟทั้งหมด', viewModel: 'โครงสร้าง', viewR: 'ปฏิกิริยา', viewDefl: 'แอ่นตัว', results: 'ตารางผล', summary: 'ตารางสรุป', matrices: 'เมตริกซ์', layers: 'ชั้นกราฟ:', critPts: 'จุดสำคัญ', scale: 'สเกล', caseLabel: 'กรณี:', loadsLabel: 'โหลด:', showLoads: 'แสดงโหลด', examplesTitle: 'ตัวอย่างโครงสร้าง (Examples)', clearAll: 'ล้างหน้าจอทั้งหมด (Clear All)', comboTitle: 'กรณีน้ำหนักบรรทุกและการรวมแรง', comboPresets: 'สูตรมาตรฐาน (Presets)', comboCustom: 'กำหนดตัวคูณเอง', applyCombo: 'นำไปใช้และคำนวณใหม่', sectionTitle: 'คลังหน้าตัดและเครื่องคิดเลข', applySecAll: 'นำไปใช้กับองค์อาคารทั้งหมด', matrixTitle: 'เมตริกซ์ความแข็งแกร่ง [k], [T], [K]', settingsTitle: 'ตั้งค่าการแสดงผล (Settings)', symSize: 'ขนาดซัพพอร์ตและข้อต่อ', fontSize: 'ขนาดตัวอักษร/ป้ายค่า', memWidth: 'ความหนาเส้นโครงสร้าง', loadScale: 'สเกลลูกศรโหลด', diagHeight: 'สเกลความสูงกราฟ', deflScale: 'สเกลการแอ่นตัว', reset: 'คืนค่าเริ่มต้น', saveClose: 'บันทึกและปิด', summaryTitle: 'ตารางสรุปจุดสำคัญ', tapRowHint: 'แตะที่แถวองค์อาคารเพื่อไฮไลท์บนกราฟ', cancel: 'ยกเลิก', save: 'บันทึก', unitTitle: 'เปลี่ยนหน่วย (Units)', convertValues: 'แปลงค่าตัวเลขในโครงสร้างด้วย', memStyleTitle: 'รูปทรงองค์อาคาร (Member Style)', styleSolid: 'แท่ง (Solid)', styleLine: 'เส้น (Line)', profThick: 'ความหนารูปทรง (Profile Thickness)' },
+    en: { settings: 'Settings', analyze: 'Analyze', examples: 'Examples', clear: 'Clear', section: 'Section', modeMove: 'Select/Move', modeFrame: 'Draw Frame', modeTruss: 'Draw Truss', modeHinge: 'Hinge', modeRigid: 'Rigid Joint', modeSupport: 'Support', modeSplit: 'Split', modeMemLoad: 'Member Load', modeNodeLoad: 'Nodal Load', combo: 'Combo', modeInspect: 'Inspect', modeDelete: 'Delete', viewAll: 'ALL Diagrams', viewModel: 'Structure', viewR: 'Reactions', viewDefl: 'Deflect', results: 'Results', summary: 'Summary', matrices: 'Matrices', layers: 'Layers:', critPts: 'Critical', scale: 'Scale', caseLabel: 'Combo:', loadsLabel: 'Loads:', showLoads: 'Show Loads', examplesTitle: 'Structure Examples', clearAll: 'Clear All', comboTitle: 'Load Cases & Combinations', comboPresets: 'Standard Presets', comboCustom: 'Custom Factors', applyCombo: 'Apply & Recalculate', sectionTitle: 'Section Library & Calculator', applySecAll: 'Apply to All Members', matrixTitle: 'Stiffness Matrices [k], [T], [K]', settingsTitle: 'Display Settings', symSize: 'Support & Joint Size', fontSize: 'Label Font Size', memWidth: 'Member Line Width', loadScale: 'Load Arrow Scale', diagHeight: 'Diagram Height Scale', deflScale: 'Deflection Scale', reset: 'Reset Defaults', saveClose: 'Save & Close', summaryTitle: 'Critical Summary Table', tapRowHint: 'Tap a member row to highlight it on the canvas', cancel: 'Cancel', save: 'Save', unitTitle: 'Unit Converter', convertValues: 'Convert numerical values in model', memStyleTitle: 'Member Display Style', styleSolid: 'Solid', styleLine: 'Line', profThick: 'Profile Thickness' }
+  };
+
+  const HINTS = {
+    move: 'เลือก/ย้าย: ลากจุดต่อหรือคาน (ดับเบิลแท็บแก้พิกัด / กด Esc เคลียร์โหมด)',
+    multiselect: 'เลือกหลายชิ้น: จิ้มคานรัวๆ แล้วไปเปลี่ยนหน้าตัดหรือ ΔT ข้างบน',
+    member_rigid: 'วาดคาน: แตะจุดเริ่ม -> แตะจุดปลาย (หรือใส่ L) แล้วกด "✓ ยืนยันเพิ่ม" (ไม่สร้างโหนดค้าง)',
+    member_pin: 'วาด Truss: แตะจุดเริ่ม -> แตะจุดปลาย (หรือใส่ L) แล้วกด "✓ ยืนยันเพิ่ม"',
+    hinge: 'ข้อต่อหมุน: จิ้มปลายคานหรือจุดต่อ',
+    rigid: 'ข้อต่อแข็ง: จิ้มปลายคานหรือจุดต่อ',
+    support: 'ซัปพอร์ต: จิ้มจุดต่อเลือก Pin/Roller/Fix',
+    split: 'แบ่งช่วง: จิ้มคานแล้วแบ่งช่วง',
+    member_load: 'ใส่โหลดคาน: จิ้มคานใส่ Point/Dist/Moment/ΔT',
+    nodal_load: 'โหลดที่จุด: จิ้มจุดต่อใส่ Fx, Fy, Mz',
+    inspect: 'ดูค่าระยะ: จิ้มคานสไลด์ดู N, V, M, Δ',
+    delete: 'ลบ: จิ้มจุดหรือคานที่ต้องการลบ'
+  };
+
+  const SETTINGS_KEY = 'hongte_structor_pro_max_prefs_v2';
+  const DEFAULT_E = 200e6, DEFAULT_A = 0.01, DEFAULT_I = 0.0001;
+
+  const DEFAULT_PREFS = {
+    lang: 'th', theme: 'light', memberStyle: 'solid', profileThickness: 10,
+    symbolScale: 1.15, fontSize: 13, memberWidth: 4, loadScale: 1.0,
+    gridX: 1, gridY: 1, snapX: 0.5, snapY: 0.5, diagScale: 46, allDiagScale: 44, deflScale: 80,
+    showGrid: true, showNodeId: true, showMemId: true, showDim: true, showAngles: false,
+    orthoMode: false, showMax: true, showLoadsInSingle: false, bmdPosBottom: true,
+    selfWeightEnabled: false, gamma: 78.5, alpha: 1.2e-5, allowStressMPa: 235, deflLimit: 240
+  };
+
+  const state = {
+    nodes: [], members: [],
+    nextNodeId: 1, nextMemberId: 1, nextLoadId: 1,
+    forceUnit: 'kN', lenUnit: 'm', decimals: 3,
+    combo: { DL: 1, LL: 1, WL: 0, EQ: 0, T: 0 },
+    envCombos: [
+      { name: '1.0D+1.0L', DL: 1.0, LL: 1.0, WL: 0, EQ: 0, T: 0 },
+      { name: '1.4D+1.7L', DL: 1.4, LL: 1.7, WL: 0, EQ: 0, T: 0 },
+      { name: '1.2D+1.6L', DL: 1.2, LL: 1.6, WL: 0, EQ: 0, T: 0 },
+      { name: '1.2D+1.0L+1.0W', DL: 1.2, LL: 1.0, WL: 1.0, EQ: 0, T: 0 }
+    ],
+    envelopeActive: false, envelopeData: null,
+    selectedMemberIds: new Set(),
+    history: [], historyIdx: -1,
+    mode: 'move', activeView: 'model',
+    pendingStart: null, pendingNodeId: null, pendingDrawSegment: null,
+    hoverNodeId: null, hoverMemberId: null, highlightMemberId: null,
+    pointerX: 0, pointerY: 0,
+    camX: 3, camY: 0, scaleX: 70, scaleY: 70,
+    ...DEFAULT_PREFS,
+    memberAnimProgress: new Map(),
+    isPanning: false, panSX: 0, panSY: 0, camSX: 0, camSY: 0,
+    isPinching: false, dragging: null,
+    splitMemberId: null, activeResultsTab: 'envelope', activeMatrixTab: 'globalK',
+    renderQueued: false, isAnimating: false, animPhase: 0, animReqId: null, results: null,
+    activeNodeId: null, editTarget: null
+  };
+
+  const canvas = document.getElementById('mainCanvas');
+  const ctx = canvas.getContext('2d');
+  const container = document.getElementById('canvasContainer');
+  const toastEl = document.getElementById('toast');
+
+  function getPalette() {
+    if (state.theme === 'dark') {
+      return {
+        bg: '#0b1120', grid: '#1e293b', gridAxis: '#334155',
+        member: '#e2e8f0', memberHover: '#fbbf24', memberSel: '#22d3ee', memberDashed: '#475569',
+        nodeFill: '#0f172a', nodeStroke: '#f8fafc', labelBold: '#f8fafc',
+        supStroke: '#e2e8f0', supFill: '#475569',
+        pointLoad: '#fb7185', nodalLoad: '#f87171', reaction: '#34d399', defl: '#818cf8'
+      };
+    }
+    return {
+      bg: '#ffffff', grid: '#f1f5f9', gridAxis: '#cbd5e1',
+      member: '#1e293b', memberHover: '#f59e0b', memberSel: '#0891b2', memberDashed: '#94a3b8',
+      nodeFill: '#ffffff', nodeStroke: '#0f172a', labelBold: '#0f172a',
+      supStroke: '#0f172a', supFill: '#cbd5e1',
+      pointLoad: '#dc2626', nodalLoad: '#b91c1c', reaction: '#059669', defl: '#4f46e5'
+    };
+  }
+
+  function showToast(msg, ms = 2000) {
+    toastEl.textContent = msg; toastEl.classList.remove('hidden');
+    clearTimeout(showToast._t); showToast._t = setTimeout(() => toastEl.classList.add('hidden'), ms);
+  }
+
+  function fmt(v, d = state.decimals) {
+    const clamped = Math.min(Math.max(0, d), MAX_DECIMALS);
+    const clean = Math.abs(v) < 1e-12 ? 0 : v;
+    return clean.toFixed(clamped);
+  }
+
+  function snap(v, step) { return Math.round(v / step) * step; }
+  function getNode(id) { return state.nodes.find(n => n.id === id); }
+  function getMember(id) { return state.members.find(m => m.id === id); }
+
+  function addNode(x, y, support = 'none', fx = 0, fy = 0, mz = 0, loadCase = 'DL') {
+    const n = { id: state.nextNodeId++, x, y, support, supAngle: 0, kx: 0, ky: 0, ktheta: 0, dxSet: 0, dySet: 0, rzSet: 0, fx, fy, mz, loadAngle: null, loadCase };
+    state.nodes.push(n); state.activeNodeId = n.id; return n.id;
+  }
+
+  function addMember(n1, n2, type = 'rigid', E = DEFAULT_E, A = DEFAULT_A, I = DEFAULT_I) {
+    const m = { id: state.nextMemberId++, n1, n2, type, hinge1: type === 'pin', hinge2: type === 'pin', E, A, I, dT: 0, loads: [] };
+    state.members.push(m);
+    state.memberAnimProgress.set(m.id, 0);
+    kickMemberAnim();
+    return m;
+  }
+
+  function kickMemberAnim() {
+    if (kickMemberAnim._running) return;
+    kickMemberAnim._running = true;
+    const step = () => {
+      let any = false;
+      for (const [id, p] of state.memberAnimProgress.entries()) {
+        const next = Math.min(1, p + 0.14);
+        state.memberAnimProgress.set(id, next);
+        if (next < 1) any = true;
+      }
+      render();
+      if (any) requestAnimationFrame(step);
+      else kickMemberAnim._running = false;
+    };
+    requestAnimationFrame(step);
+  }
+
+  function getGeom(m) {
+    const n1 = getNode(m.n1), n2 = getNode(m.n2);
+    const dx = n2.x - n1.x, dy = n2.y - n1.y;
+    const rawL = Math.hypot(dx, dy), L = Math.max(1e-6, rawL);
+    return { n1, n2, dx, dy, rawL, L, c: dx / L, s: dy / L };
+  }
+
+  function getLoadFactor(ld, combo = state.combo) { return combo[ld.loadCase || 'DL'] ?? 1; }
+
+  function updateComboBadge() {
+    const parts = [];
+    for (const k of ['DL', 'LL', 'WL', 'EQ', 'T']) { if (Math.abs(state.combo[k] || 0) > 1e-6) parts.push(`${state.combo[k]}${k}`); }
+    const el = document.getElementById('activeComboBadge'); if (el) el.textContent = parts.length ? parts.join('+') : '0';
+    const envBtn = document.getElementById('btnEnvelopeToggle');
+    if (envBtn) { envBtn.textContent = state.envelopeActive ? 'Envelope: เปิด' : 'Envelope: ปิด'; envBtn.classList.toggle('bg-violet-600', state.envelopeActive); envBtn.classList.toggle('text-white', state.envelopeActive); }
+  }
+
+  function updateHintText() { const el = document.getElementById('hintText'); if (el) el.textContent = HINTS[state.mode] || HINTS.move; }
+  function updateMultiSelectBar() { const bar = document.getElementById('multiSelectBar'), count = state.selectedMemberIds.size; bar.classList.toggle('hidden', state.mode !== 'multiselect' && count === 0); document.getElementById('multiSelectCount').textContent = `เลือกแล้ว ${count} ชิ้น`; }
+
+  function updateDrawLengthBar() {
+    const isDrawMode = (state.mode === 'member_rigid' || state.mode === 'member_pin');
+    const hasStart = !!state.pendingStart || !!state.pendingNodeId;
+    const hasSeg = !!state.pendingDrawSegment;
+    document.getElementById('drawLengthBar').classList.toggle('hidden', !(isDrawMode && (hasStart || hasSeg)));
+    document.getElementById('drawLenUnit').textContent = state.lenUnit;
+    document.getElementById('btnConfirmDrawMember').classList.toggle('hidden', !hasSeg);
+    document.getElementById('btnCancelDrawMember').classList.toggle('hidden', !(hasStart || hasSeg));
+  }
+
+  function updateStatusBar() {
+    const ub = document.getElementById('unitBadge'); if (ub) ub.textContent = `${state.forceUnit}, ${state.lenUnit}`;
+    const sg = document.getElementById('statGrid'); if (sg) sg.textContent = `Grid: ${state.gridX}×${state.gridY}`;
+    const sc = document.getElementById('statCounts'); if (sc) sc.textContent = `N:${state.nodes.length} M:${state.members.length}`;
+    const lblN = document.getElementById('lblActiveNode'); if (lblN) lblN.textContent = state.activeNodeId ? `N${state.activeNodeId}` : '-';
+    updateComboBadge(); updateHintText(); updateMultiSelectBar(); updateDrawLengthBar();
+  }
+
+  function w2s(wx, wy, oy = 0) { const r = canvas.getBoundingClientRect(); return { x: r.width / 2 + (wx - state.camX) * state.scaleX, y: r.height / 2 + oy - (wy - state.camY) * state.scaleY }; }
+  function s2w(sx, sy, oy = 0) { const r = canvas.getBoundingClientRect(); return { x: (sx - r.width / 2) / state.scaleX + state.camX, y: -(sy - r.height / 2 - oy) / state.scaleY + state.camY }; }
+
+  function fitView() {
+    if (state.nodes.length === 0) { state.camX = 3; state.camY = 0; state.scaleX = 70; state.scaleY = 70; scheduleRender(); return; }
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const n of state.nodes) { if (n.x < minX) minX = n.x; if (n.x > maxX) maxX = n.x; if (n.y < minY) minY = n.y; if (n.y > maxY) maxY = n.y; }
+    const r = canvas.getBoundingClientRect(), s = Math.min((r.width * 0.72) / Math.max(2, maxX - minX), (r.height * 0.56) / Math.max(2, maxY - minY), 140);
+    state.scaleX = s; state.scaleY = s; state.camX = (minX + maxX) / 2; state.camY = (minY + maxY) / 2; scheduleRender();
+  }
+
+  function savePrefs() { try { const p = {}; Object.keys(DEFAULT_PREFS).forEach(k => p[k] = state[k]); p.decimals = state.decimals; localStorage.setItem(SETTINGS_KEY, JSON.stringify(p)); } catch (_) {} }
+  function loadPrefs() {
+    try { const raw = localStorage.getItem(SETTINGS_KEY); if (raw) { const p = JSON.parse(raw); Object.keys(DEFAULT_PREFS).forEach(k => { if (p[k] !== undefined) state[k] = p[k]; }); if (p.decimals !== undefined) state.decimals = Math.min(MAX_DECIMALS, Math.max(0, p.decimals)); } } catch (_) {}
+    applyTheme(state.theme, false); applyLang(state.lang, false); syncMemStyleUI(); syncOrthoAnglesUI();
+  }
+
+  function applyTheme(t, persist = true) {
+    state.theme = t === 'dark' ? 'dark' : 'light'; document.documentElement.setAttribute('data-theme', state.theme);
+    const icon = document.getElementById('quickThemeIcon'); if (icon) icon.textContent = state.theme === 'dark' ? '☀️' : '🌙';
+    if (persist) savePrefs(); scheduleRender();
+  }
+
+  function syncOrthoAnglesUI() {
+    const bo = document.getElementById('btnOrtho'), lo = document.getElementById('orthoLabel'); if (bo && lo) { bo.classList.toggle('active', state.orthoMode); lo.textContent = state.orthoMode ? 'Ortho: เปิด' : 'Ortho: ปิด'; }
+    const ba = document.getElementById('btnAngles'), la = document.getElementById('anglesLabel'); if (ba && la) { ba.classList.toggle('active', state.showAngles); la.textContent = state.showAngles ? 'มุม: เปิด' : 'มุม: ปิด'; }
+  }
+
+  function saveHistory() {
+    const snapStr = JSON.stringify({ nodes: state.nodes, members: state.members, nextNodeId: state.nextNodeId, nextMemberId: state.nextMemberId, nextLoadId: state.nextLoadId, forceUnit: state.forceUnit, lenUnit: state.lenUnit, decimals: state.decimals, combo: state.combo });
+    if (state.historyIdx < state.history.length - 1) state.history = state.history.slice(0, state.historyIdx + 1);
+    state.history.push(snapStr); if (state.history.length > 40) state.history.shift(); state.historyIdx = state.history.length - 1;
+  }
+
+  function restoreHistory(idx) {
+    if (idx < 0 || idx >= state.history.length) return;
+    state.historyIdx = idx; const d = JSON.parse(state.history[idx]);
+    state.nodes = d.nodes || []; state.members = d.members || []; state.nextNodeId = d.nextNodeId || 1; state.nextMemberId = d.nextMemberId || 1; state.nextLoadId = d.nextLoadId || 1;
+    if (d.forceUnit) state.forceUnit = d.forceUnit; if (d.lenUnit) state.lenUnit = d.lenUnit; if (d.decimals !== undefined) state.decimals = Math.min(MAX_DECIMALS, d.decimals); if (d.combo) state.combo = d.combo;
+    state.results = null; state.envelopeData = null; updateStatusBar(); runAnalysis(true);
+  }
+
+  function undo() { restoreHistory(state.historyIdx - 1); }
+  function redo() { restoreHistory(state.historyIdx + 1); }
+
+  function applyLang(lang, persist = true) {
+    state.lang = (lang === 'en' || lang === 'th') ? lang : 'th';
+    const dict = I18N[state.lang] || I18N.th;
+    document.querySelectorAll('[data-i18n]').forEach(el => { const k = el.dataset.i18n; if (dict[k]) el.textContent = dict[k]; });
+    document.getElementById('langBadge').textContent = state.lang === 'en' ? 'EN' : 'ไทย';
+    syncMemStyleUI(); updateHintText(); if (persist) savePrefs();
+  }
+
+  function syncMemStyleUI() {
+    const isSolid = state.memberStyle === 'solid', lbl = document.getElementById('memStyleLabel');
+    if (lbl) lbl.textContent = state.lang === 'th' ? (isSolid ? 'รูปทรง: แท่ง' : 'รูปทรง: เส้น') : (isSolid ? 'Solid' : 'Line');
+    const btnTop = document.getElementById('btnToggleMemStyle'); if (btnTop) btnTop.classList.toggle('active', isSolid);
+  }
+
+  function loadTemplate(tpl) {
+    state.nodes = []; state.members = []; state.nextNodeId = 1; state.nextMemberId = 1; state.nextLoadId = 1;
+    state.pendingStart = null; state.pendingNodeId = null; state.pendingDrawSegment = null;
+    state.results = null; state.envelopeData = null; state.selectedMemberIds.clear();
+    state.combo = { DL: 1, LL: 1, WL: 0, EQ: 0, T: 0 }; stopAnim();
+    if (tpl === 'clear') { state.activeView = 'model'; updateViewButtons(); saveHistory(); updateStatusBar(); fitView(); return; }
+    if (tpl === 'beam1') {
+      const n1 = addNode(0, 0, 'pin'), n2 = addNode(6, 0, 'roller'), m1 = addMember(n1, n2, 'rigid');
+      m1.loads.push({ id: state.nextLoadId++, type: 'uniform', loadCase: 'DL', axis: 'global', dir: 'down', w1: 10, w2: 10, x1: 0, x2: 6 });
+      m1.loads.push({ id: state.nextLoadId++, type: 'point', loadCase: 'LL', axis: 'global', dir: 'down', P: 25, x1: 4.5, x2: 4.5 });
+    } else if (tpl === 'beam2') {
+      const n1 = addNode(0, 0, 'pin'), n2 = addNode(5, 0, 'roller'), n3 = addNode(10, 0, 'roller');
+      const m1 = addMember(n1, n2, 'rigid'), m2 = addMember(n2, n3, 'rigid');
+      m1.loads.push({ id: state.nextLoadId++, type: 'uniform', loadCase: 'DL', axis: 'global', dir: 'down', w1: 12, w2: 12, x1: 0, x2: 5 });
+      m2.loads.push({ id: state.nextLoadId++, type: 'point', loadCase: 'LL', axis: 'global', dir: 'down', P: 30, x1: 2.5, x2: 2.5 });
+    } else if (tpl === 'beam3') {
+      const n1 = addNode(0, 0, 'pin'), n2 = addNode(4, 0, 'roller'), n3 = addNode(8, 0, 'roller'), n4 = addNode(12, 0, 'pin');
+      const m1 = addMember(n1, n2, 'rigid'), m2 = addMember(n2, n3, 'rigid'), m3 = addMember(n3, n4, 'rigid');
+      m1.loads.push({ id: state.nextLoadId++, type: 'uniform', loadCase: 'DL', axis: 'global', dir: 'down', w1: 10, w2: 10, x1: 0, x2: 4 });
+      m2.loads.push({ id: state.nextLoadId++, type: 'point', loadCase: 'LL', axis: 'global', dir: 'down', P: 20, x1: 2, x2: 2 });
+      m3.loads.push({ id: state.nextLoadId++, type: 'uniform', loadCase: 'DL', axis: 'global', dir: 'down', w1: 0, w2: 24, x1: 0, x2: 4 });
+    } else if (tpl === 'portal' || tpl === 'frame1') {
+      const n1 = addNode(0, 0, 'fix'), n2 = addNode(0, 5, 'none', 15, 0, 0, 'WL'), n3 = addNode(10, 5, 'none'), n4 = addNode(10, 0, 'fix');
+      addMember(n1, n2, 'rigid', DEFAULT_E, 0.015, 0.00025); const m2 = addMember(n2, n3, 'rigid', DEFAULT_E, 0.015, 0.00025); addMember(n3, n4, 'rigid', DEFAULT_E, 0.015, 0.00025);
+      m2.loads.push({ id: state.nextLoadId++, type: 'uniform', loadCase: 'DL', axis: 'global', dir: 'down', w1: 12, w2: 12, x1: 0, x2: 10 }); state.combo.WL = 1;
+    } else if (tpl === 'truss') {
+      const n1 = addNode(0, 0, 'pin'), n2 = addNode(4, 0, 'none'), n3 = addNode(8, 0, 'roller'), n4 = addNode(4, 3, 'none', 0, -20, 0, 'LL');
+      addMember(n1, n2, 'pin', DEFAULT_E, 0.005, 1e-6); addMember(n2, n3, 'pin', DEFAULT_E, 0.005, 1e-6); addMember(n1, n4, 'pin', DEFAULT_E, 0.005, 1e-6); addMember(n2, n4, 'pin', DEFAULT_E, 0.005, 1e-6); addMember(n3, n4, 'pin', DEFAULT_E, 0.005, 1e-6);
+    }
+    saveHistory(); updateStatusBar(); fitView(); runAnalysis(true);
+  }
+
+  function updateViewButtons() {
+    document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('view-active', b.dataset.view === state.activeView));
+    document.getElementById('allDiagramsBar').classList.toggle('hidden', state.activeView !== 'all');
+  }
+
+  // Solver helpers
+  function solveLin(A, b) { const n = b.length; if (n === 0) return []; const M = A.map((r, i) => [...r, b[i]]); for (let i = 0; i < n; i++) { let mr = i, mv = Math.abs(M[i][i]); for (let r = i + 1; r < n; r++) { const av = Math.abs(M[r][i]); if (av > mv) { mv = av; mr = r; } } if (mv < 1e-12) return null; if (mr !== i) [M[i], M[mr]] = [M[mr], M[i]]; for (let r = i + 1; r < n; r++) { const f = M[r][i] / M[i][i]; for (let c = i; c <= n; c++) M[r][c] -= f * M[i][c]; } } const x = new Array(n).fill(0); for (let i = n - 1; i >= 0; i--) { let s = M[i][n]; for (let c = i + 1; c < n; c++) s -= M[i][c] * x[c]; x[i] = s / M[i][i]; } return x; }
+  function matMul(A, B) { const rA = A.length, cA = A[0].length, cB = B[0].length, C = Array.from({ length: rA }, () => new Array(cB).fill(0)); for (let i = 0; i < rA; i++) for (let k = 0; k < cA; k++) { const a = A[i][k]; if (a === 0) continue; for (let j = 0; j < cB; j++) C[i][j] += a * B[k][j]; } return C; }
+  function transpose(A) { return A[0].map((_, c) => A.map(r => r[c])); }
+  function matVec(A, v) { return A.map(r => r.reduce((acc, val, i) => acc + val * v[i], 0)); }
+  function getT(c, s) { return [[c,s,0,0,0,0],[-s,c,0,0,0,0],[0,0,1,0,0,0],[0,0,0,c,s,0],[0,0,0,-s,c,0],[0,0,0,0,0,1]]; }
+  function getLoadLocalProj(ld, g) { const dir = ld.dir || 'down'; if (ld.axis === 'angle') { const rad = ((ld.angleDeg || 0) * Math.PI) / 180, gx = Math.cos(rad), gy = Math.sin(rad); return { pax: g.c * gx + g.s * gy, py: -g.s * gx + g.c * gy }; } if (ld.axis === 'local') { if (dir === 'down') return { pax: 0, py: -1 }; if (dir === 'up') return { pax: 0, py: 1 }; if (dir === 'right') return { pax: 1, py: 0 }; if (dir === 'left') return { pax: -1, py: 0 }; } let gx = 0, gy = 0; if (dir === 'down') gy = -1; else if (dir === 'up') gy = 1; else if (dir === 'right') gx = 1; else if (dir === 'left') gx = -1; return { pax: g.c * gx + g.s * gy, py: -g.s * gx + g.c * gy }; }
+  function getKLocal(m, L) { const EA = (m.E * m.A) / L, h1 = m.type === 'pin' || m.hinge1, h2 = m.type === 'pin' || m.hinge2; if (h1 && h2) return [[EA,0,0,-EA,0,0],[0,0,0,0,0,0],[0,0,0,0,0,0],[-EA,0,0,EA,0,0],[0,0,0,0,0,0],[0,0,0,0,0,0]]; const EI = m.E * m.I, L2 = L * L, L3 = L2 * L; if (h1 && !h2) { const k1 = 3*EI/L3, k2 = 3*EI/L2, k3 = 3*EI/L; return [[EA,0,0,-EA,0,0],[0,k1,0,0,-k1,k2],[0,0,0,0,0,0],[-EA,0,0,EA,0,0],[0,-k1,0,0,k1,-k2],[0,k2,0,0,-k2,k3]]; } if (!h1 && h2) { const k1 = 3*EI/L3, k2 = 3*EI/L2, k3 = 3*EI/L; return [[EA,0,0,-EA,0,0],[0,k1,k2,0,-k1,0],[0,k2,k3,0,-k2,0],[-EA,0,0,EA,0,0],[0,-k1,-k2,0,k1,0],[0,0,0,0,0,0]]; } const k1 = 12*EI/L3, k2 = 6*EI/L2, k3 = 4*EI/L, k4 = 2*EI/L; return [[EA,0,0,-EA,0,0],[0,k1,k2,0,-k1,k2],[0,k2,k3,0,-k2,k4],[-EA,0,0,EA,0,0],[0,-k1,-k2,0,k1,-k2],[0,k2,k4,0,-k2,k3]]; }
+  function getEqNodalLocal(m, g, combo) {
+    const L = g.L, h1 = m.type === 'pin' || m.hinge1, h2 = m.type === 'pin' || m.hinge2, feq = [0, 0, 0, 0, 0, 0];
+    if (state.selfWeightEnabled && (combo.DL || 0) !== 0) { const wSw = (state.gamma || 78.5) * (m.A || 0) * (combo.DL || 0), pySw = -g.c * wSw, paxSw = g.s * wSw; feq[0] += paxSw * L / 2; feq[3] += paxSw * L / 2; if (!h1 && !h2) { feq[1] += pySw * L / 2; feq[2] += pySw * L * L / 12; feq[4] += pySw * L / 2; feq[5] += -pySw * L * L / 12; } else { feq[1] += pySw * L / 2; feq[4] += pySw * L / 2; } }
+    if (Math.abs(m.dT || 0) > 1e-9 && Math.abs(combo.T || 0) > 1e-9) { const fTh = m.E * m.A * (state.alpha || 1.2e-5) * m.dT * (combo.T || 0); feq[0] -= fTh; feq[3] += fTh; }
+    for (const ld of m.loads) {
+      const fac = getLoadFactor(ld, combo); if (Math.abs(fac) < 1e-12) continue;
+      if (ld.type === 'moment') { const a = Math.max(0, Math.min(L, ld.x1 || 0)), b = L - a, Mz = (ld.dir === 'cw' ? -1 : 1) * (ld.M || 0) * fac; if (!h1 && !h2) { feq[1] += (6*Mz*a*b)/(L*L*L); feq[2] += (Mz*b*(2*a-b))/(L*L); feq[4] += -(6*Mz*a*b)/(L*L*L); feq[5] += (Mz*a*(2*b-a))/(L*L); } else { feq[1] += Mz / L; feq[4] -= Mz / L; } continue; }
+      const { pax, py } = getLoadLocalProj(ld, g);
+      if (ld.type === 'point') { const a = Math.max(0, Math.min(L, ld.x1 || 0)), b = L - a, P = (ld.P || 0) * fac, Px = P * pax, Py = P * py; feq[0] += Px*(b/L); feq[3] += Px*(a/L); if (!h1 && !h2) { feq[1] += Py*(b*b*(3*a+b))/(L*L*L); feq[2] += Py*(a*b*b)/(L*L); feq[4] += Py*(a*a*(a+3*b))/(L*L*L); feq[5] += -Py*(a*a*b)/(L*L); } else { feq[1] += Py*(b/L); feq[4] += Py*(a/L); } }
+      else if (ld.type === 'uniform') { const x1 = Math.max(0, Math.min(L, ld.x1 || 0)), x2 = Math.max(x1, Math.min(L, ld.x2 ?? L)); if (x2 - x1 < 1e-9) continue; const N = 40, dx = (x2 - x1) / N; for (let i = 0; i <= N; i++) { const x = x1 + i * dx, t = (x - x1) / (x2 - x1), w = ((ld.w1 || 0) + ((ld.w2 ?? ld.w1 ?? 0) - (ld.w1 || 0)) * t) * fac, wt = (i === 0 || i === N) ? 1 : (i % 2 === 1 ? 4 : 2), dP = w*(dx/3)*wt, a = x, b = L - x, Px = dP*pax, Py = dP*py; feq[0] += Px*(b/L); feq[3] += Px*(a/L); if (!h1 && !h2) { feq[1] += Py*(b*b*(3*a+b))/(L*L*L); feq[2] += Py*(a*b*b)/(L*L); feq[4] += Py*(a*a*(a+3*b))/(L*L*L); feq[5] += -Py*(a*a*b)/(L*L); } else { feq[1] += Py*(b/L); feq[4] += Py*(a/L); } } }
+    }
+    return feq;
+  }
+  function evalInternal(m, fl, dl, g, x, combo = state.combo) {
+    const L = g.L, xc = Math.max(0, Math.min(L, x)); let N = -fl[0], V = fl[1], M = -fl[2] + V * xc;
+    for (const ld of m.loads) { const fac = getLoadFactor(ld, combo); if (Math.abs(fac) < 1e-12) continue; if (ld.type === 'moment' && (ld.x1 || 0) <= xc) M -= (ld.dir === 'cw' ? -1 : 1) * (ld.M || 0) * fac; else if (ld.type === 'point' && (ld.x1 || 0) < xc) { const { pax, py } = getLoadLocalProj(ld, g), P = (ld.P || 0) * fac; N -= P * pax; V += P * py; M += P * py * (xc - (ld.x1 || 0)); } else if (ld.type === 'uniform' && (ld.x1 || 0) < xc) { const x1 = Math.max(0, ld.x1 || 0), x2 = Math.min(L, ld.x2 ?? L), xE = Math.min(xc, x2), segL = xE - x1; if (segL > 0) { const w1 = (ld.w1 || 0) * fac, w2 = (ld.w2 ?? ld.w1 ?? 0) * fac, wE = w1 + (w2 - w1) * ((xE - x1) / Math.max(1e-9, x2 - x1)), area = 0.5 * (w1 + wE) * segL, cFromX1 = Math.abs(w1 + wE) > 1e-9 ? segL * (w1 + 2 * wE) / (3 * (w1 + wE)) : segL / 2, { pax, py } = getLoadLocalProj(ld, g); N -= area * pax; V += area * py; M += area * py * (xc - (x1 + cFromX1)); } } }
+    const xi = xc / L, ul = (1 - xi) * dl[0] + xi * dl[3], vl = (m.type === 'pin' || (m.hinge1 && m.hinge2)) ? (1 - xi) * dl[1] + xi * dl[4] : (1 - 3*xi*xi + 2*xi*xi*xi)*dl[1] + L*(xi - 2*xi*xi + xi*xi*xi)*dl[2] + (3*xi*xi - 2*xi*xi*xi)*dl[4] + L*(-xi*xi + xi*xi*xi)*dl[5];
+    return { x: xc, xi, N, V, M, ul, vl };
+  }
+  function detectCriticalPoints(m, fl, dl, g, combo = state.combo) {
+    const L = g.L, steps = 120, pts = []; for (let i = 0; i <= steps; i++) pts.push(evalInternal(m, fl, dl, g, (i / steps) * L, combo));
+    const pickExt = key => { let mx = pts[0], mn = pts[0]; for (let i = 1; i < pts.length; i++) { if (pts[i][key] > mx[key]) mx = pts[i]; if (pts[i][key] < mn[key]) mn = pts[i]; } return { max: mx, min: mn }; };
+    const extN = pickExt('N'), extV = pickExt('V'), extM = pickExt('M');
+    let maxDeflPt = pts[0], maxDeflMag = Math.hypot(pts[0].ul, pts[0].vl);
+    for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i].ul, pts[i].vl); if (d > maxDeflMag) { maxDeflMag = d; maxDeflPt = pts[i]; } }
+    return { extN, extV, extM, maxDeflPt, maxDeflMag };
+  }
+  function solveForCombo(combo) {
+    const dof = state.nodes.length * 3, idxMap = new Map(); state.nodes.forEach((n, i) => idxMap.set(n.id, i));
+    const K = Array.from({ length: dof }, () => new Array(dof).fill(0)), F = new Array(dof).fill(0);
+    state.nodes.forEach((n, i) => { const fac = combo[n.loadCase || 'DL'] || 0; F[i*3] += (n.fx || 0) * fac; F[i*3+1] += (n.fy || 0) * fac; F[i*3+2] += (n.mz || 0) * fac; });
+    const elems = [];
+    for (const m of state.members) {
+      const g = getGeom(m), kl = getKLocal(m, g.L), T = getT(g.c, g.s), Tt = transpose(T), kg = matMul(matMul(Tt, kl), T), feq = getEqNodalLocal(m, g, combo), feqg = matVec(Tt, feq);
+      const i1 = idxMap.get(m.n1) * 3, i2 = idxMap.get(m.n2) * 3, map = [i1, i1+1, i1+2, i2, i2+1, i2+2];
+      for (let r = 0; r < 6; r++) { F[map[r]] += feqg[r]; for (let c = 0; c < 6; c++) K[map[r]][map[c]] += kg[r][c]; }
+      elems.push({ m, g, kl, T, feq, map });
+    }
+    const resDOF = new Array(dof).fill(false);
+    state.nodes.forEach((n, i) => { if (n.support === 'fix') resDOF[i*3] = resDOF[i*3+1] = resDOF[i*3+2] = true; else if (n.support === 'pin') resDOF[i*3] = resDOF[i*3+1] = true; else if (n.support === 'roller') resDOF[i*3+1] = true; else if (n.support === 'roller_v') resDOF[i*3] = true; });
+    const hasRigidRot = new Array(state.nodes.length).fill(false);
+    state.members.forEach(m => { if (m.type === 'rigid' && !m.hinge1) hasRigidRot[idxMap.get(m.n1)] = true; if (m.type === 'rigid' && !m.hinge2) hasRigidRot[idxMap.get(m.n2)] = true; });
+    hasRigidRot.forEach((h, i) => { if (!h) resDOF[i*3+2] = true; });
+    const free = []; for (let i = 0; i < dof; i++) if (!resDOF[i]) free.push(i); if (free.length === 0) return null;
+    const Df = solveLin(free.map(r => free.map(c => K[r][c])), free.map(r => F[r])); if (!Df) return null;
+    const D = new Array(dof).fill(0); free.forEach((gi, i) => D[gi] = Df[i]);
+    const R = matVec(K, D).map((v, i) => v - F[i]), memRes = {}; let maxN = 0, maxV = 0, maxM = 0, maxD = 0;
+    for (const e of elems) {
+      const { m, g, kl, T, feq, map } = e, dl = matVec(T, map.map(i => D[i])), fl = matVec(kl, dl).map((v, i) => v - feq[i]), samples = [];
+      let mMaxT = 0, mMaxC = 0, mMaxV = 0, mMaxMp = 0, mMaxMn = 0;
+      for (let i = 0; i <= 40; i++) { const p = evalInternal(m, fl, dl, g, (i / 40) * g.L, combo); if (p.N > mMaxT) mMaxT = p.N; if (p.N < mMaxC) mMaxC = p.N; if (Math.abs(p.V) > mMaxV) mMaxV = Math.abs(p.V); if (p.M > mMaxMp) mMaxMp = p.M; if (p.M < mMaxMn) mMaxMn = p.M; maxN = Math.max(maxN, Math.abs(p.N)); maxV = Math.max(maxV, Math.abs(p.V)); maxM = Math.max(maxM, Math.abs(p.M)); maxD = Math.max(maxD, Math.hypot(p.ul, p.vl)); samples.push(p); }
+      memRes[m.id] = { fl, dl, kl, T, samples, crit: detectCriticalPoints(m, fl, dl, g, combo), env: { maxT: mMaxT, maxC: Math.abs(mMaxC), maxV: mMaxV, maxMp: mMaxMp, maxMn: mMaxMn } };
+    }
+    return { K, F, D, R, idxMap, memRes, maxN: maxN || 1, maxV: maxV || 1, maxM: maxM || 1, maxD: maxD || 1e-6 };
+  }
+
+  function updateSidePanel() {
+    const rBox = document.getElementById('sideReactionsBox'), mBox = document.getElementById('sideMemberForcesBox');
+    if (!state.results) {
+      if (rBox) rBox.textContent = 'ยังไม่มีผลวิเคราะห์';
+      if (mBox) mBox.textContent = 'ยังไม่มีผลวิเคราะห์';
+      return;
+    }
+    const res = state.results, rLines = [];
+    state.nodes.forEach(n => {
+      if (n.support === 'none') return;
+      const i = res.idxMap.get(n.id) * 3;
+      rLines.push(`N${n.id} (${n.support}): Rx=${fmt(res.R[i])} Ry=${fmt(res.R[i+1])} Mz=${fmt(res.R[i+2])}`);
+    });
+    rBox.innerHTML = rLines.map(l => `<div>${l}</div>`).join('') || 'ไม่มีซัพพอร์ต';
+    const mLines = state.members.map(m => {
+      const mr = res.memRes[m.id]; if (!mr) return '';
+      const maxM = Math.max(Math.abs(mr.crit.extM.max.M), Math.abs(mr.crit.extM.min.M));
+      return `M${m.id}: N=${fmt(mr.crit.extN.max.N)} V=${fmt(mr.crit.extV.max.V)} |M|=${fmt(maxM)}`;
+    }).filter(Boolean);
+    mBox.innerHTML = mLines.map(l => `<div>${l}</div>`).join('');
+  }
+
+  function renderResultsTable() {
+    const box = document.getElementById('resultsContent');
+    if (!state.results) { box.innerHTML = '<div class="opacity-60 py-4 text-center">กด "วิเคราะห์" เพื่อดูตารางผลลัพธ์</div>'; return; }
+    const res = state.results;
+    if (state.activeResultsTab === 'reactions') {
+      const rows = state.nodes.map(n => {
+        const i = res.idxMap.get(n.id) * 3;
+        return `<tr class="border-b"><td class="py-1 px-2 font-mono font-bold">N${n.id}</td><td class="py-1 px-2">${n.support}</td><td class="py-1 px-2 font-mono">${fmt(res.D[i], 5)}</td><td class="py-1 px-2 font-mono">${fmt(res.D[i+1], 5)}</td><td class="py-1 px-2 font-mono">${fmt(res.R[i])}</td><td class="py-1 px-2 font-mono">${fmt(res.R[i+1])}</td><td class="py-1 px-2 font-mono">${fmt(res.R[i+2])}</td></tr>`;
+      }).join('');
+      box.innerHTML = `<table class="w-full text-left border-collapse"><thead><tr class="border-b opacity-75"><th class="py-1 px-2">Node</th><th class="py-1 px-2">Sup</th><th class="py-1 px-2">ux</th><th class="py-1 px-2">uy</th><th class="py-1 px-2">Rx</th><th class="py-1 px-2">Ry</th><th class="py-1 px-2">Mz</th></tr></thead><tbody>${rows}</tbody></table>`;
+    } else if (state.activeResultsTab === 'forces') {
+      const rows = state.members.map(m => {
+        const fl = res.memRes[m.id]?.fl || [0,0,0,0,0,0];
+        return `<tr class="border-b"><td class="py-1 px-2 font-mono font-bold">M${m.id}</td><td class="py-1 px-2 font-mono">${fmt(fl[0])}</td><td class="py-1 px-2 font-mono">${fmt(fl[1])}</td><td class="py-1 px-2 font-mono">${fmt(fl[2])}</td><td class="py-1 px-2 font-mono">${fmt(fl[3])}</td><td class="py-1 px-2 font-mono">${fmt(fl[4])}</td><td class="py-1 px-2 font-mono">${fmt(fl[5])}</td></tr>`;
+      }).join('');
+      box.innerHTML = `<table class="w-full text-left border-collapse"><thead><tr class="border-b opacity-75"><th class="py-1 px-2">Mem</th><th class="py-1 px-2">N1</th><th class="py-1 px-2">V1</th><th class="py-1 px-2">M1</th><th class="py-1 px-2">N2</th><th class="py-1 px-2">V2</th><th class="py-1 px-2">M2</th></tr></thead><tbody>${rows}</tbody></table>`;
+    } else {
+      const rows = state.members.map(m => {
+        const mr = res.memRes[m.id]; if (!mr) return '';
+        const g = getGeom(m), sMax = (Math.abs(mr.crit.extN.max.N) / Math.max(1e-9, m.A) + Math.max(Math.abs(mr.crit.extM.max.M), Math.abs(mr.crit.extM.min.M)) * 0.1 / Math.max(1e-9, m.I)) / 1000;
+        const ratio = sMax / Math.max(1, state.allowStressMPa);
+        return `<tr class="border-b"><td class="py-1 px-2 font-mono font-bold">M${m.id}</td><td class="py-1 px-2 font-mono">${fmt(g.L)}</td><td class="py-1 px-2 font-mono">${fmt(mr.env.maxT)}</td><td class="py-1 px-2 font-mono">${fmt(mr.env.maxV)}</td><td class="py-1 px-2 font-mono">${fmt(Math.max(mr.env.maxMp, mr.env.maxMn))}</td><td class="py-1 px-2 font-mono">${fmt(sMax, 2)}</td><td class="py-1 px-2 font-mono ${ratio > 1 ? 'text-rose-500 font-bold' : 'text-emerald-600'}">${fmt(ratio * 100, 1)}%</td></tr>`;
+      }).join('');
+      box.innerHTML = `<table class="w-full text-left border-collapse"><thead><tr class="border-b opacity-75"><th class="py-1 px-2">Mem</th><th class="py-1 px-2">L</th><th class="py-1 px-2">Max N</th><th class="py-1 px-2">Max V</th><th class="py-1 px-2">Max |M|</th><th class="py-1 px-2">σ (MPa)</th><th class="py-1 px-2">Ratio</th></tr></thead><tbody>${rows}</tbody></table>`;
+    }
+  }
+
+  function runAnalysis(silent = false) {
+    if (state.nodes.length < 2 || state.members.length < 1) { state.results = null; updateSidePanel(); renderResultsTable(); return false; }
+    const res = solveForCombo(state.combo);
+    if (!res) { state.results = null; if (!silent) showToast('⚠️ โครงสร้างไม่เสถียร'); updateSidePanel(); renderResultsTable(); scheduleRender(); return false; }
+    state.results = res;
+    updateSidePanel(); renderResultsTable();
+    if (!silent) showToast('✓ วิเคราะห์โครงสร้างสำเร็จ!');
+    scheduleRender(); return true;
+  }
+
+  function resizeCanvas() { const r = container.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2); canvas.width = Math.max(1, Math.floor(r.width * dpr)); canvas.height = Math.max(1, Math.floor(r.height * dpr)); canvas.style.width = r.width + 'px'; canvas.style.height = r.height + 'px'; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); render(); }
+  function scheduleRender() { if (state.renderQueued) return; state.renderQueued = true; requestAnimationFrame(() => { state.renderQueued = false; render(); }); }
+
+  function drawPill(x, y, text, textColor, borderColor = 'rgba(148,163,184,0.45)', fontSize = 11) {
+    ctx.save();
+    ctx.font = `700 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const padX = 6, h = fontSize + 7, w = ctx.measureText(text).width + padX * 2;
+    const rx = x - w / 2, ry = y - h / 2, rad = 5;
+    ctx.fillStyle = state.theme === 'dark' ? 'rgba(15, 23, 42, 0.90)' : 'rgba(255, 255, 255, 0.94)';
+    ctx.strokeStyle = borderColor; ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(rx + rad, ry); ctx.lineTo(rx + w - rad, ry); ctx.quadraticCurveTo(rx + w, ry, rx + w, ry + rad);
+    ctx.lineTo(rx + w, ry + h - rad); ctx.quadraticCurveTo(rx + w, ry + h, rx + w - rad, ry + h);
+    ctx.lineTo(rx + rad, ry + h); ctx.quadraticCurveTo(rx, ry + h, rx, ry + h - rad);
+    ctx.lineTo(rx, ry + rad); ctx.quadraticCurveTo(rx, ry, rx + rad, ry);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = textColor; ctx.fillText(text, x, y + 0.5);
+    ctx.restore();
+  }
+
+  function render() {
+    const r = canvas.getBoundingClientRect(), pal = getPalette();
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, r.width, r.height);
+    if (state.activeView === 'all' && state.results) { renderAllStacked(r.width, r.height, pal); return; }
+    const isSingleDiag = state.activeView !== 'model' && state.results, isCleanDiag = isSingleDiag && state.activeView !== 'reactions' && !state.showLoadsInSingle;
+    if (state.showGrid && !isCleanDiag) drawGrid(r.width, r.height, pal);
+    state.members.forEach(m => drawMember(m, 0, state.activeView === 'deflection', pal, isCleanDiag));
+
+    if (!isSingleDiag && (state.mode === 'member_rigid' || state.mode === 'member_pin')) {
+      const start = state.pendingStart || (state.pendingNodeId ? { nodeId: state.pendingNodeId } : null);
+      const n1 = start && start.nodeId ? getNode(start.nodeId) : null;
+      const sPt = n1 ? w2s(n1.x, n1.y) : (start ? w2s(start.x, start.y) : null);
+      if (state.pendingDrawSegment && sPt) {
+        const seg = state.pendingDrawSegment, p2 = w2s(seg.x, seg.y);
+        ctx.save(); ctx.strokeStyle = '#10b981'; ctx.lineWidth = 3; ctx.setLineDash([6, 4]);
+        ctx.beginPath(); ctx.moveTo(sPt.x, sPt.y); ctx.lineTo(p2.x, p2.y); ctx.stroke(); ctx.restore();
+        const wx1 = n1 ? n1.x : start.x, wy1 = n1 ? n1.y : start.y;
+        const L = Math.hypot(seg.x - wx1, seg.y - wy1), deg = (Math.atan2(seg.y - wy1, seg.x - wx1) * 180) / Math.PI;
+        drawPill((sPt.x + p2.x) / 2, (sPt.y + p2.y) / 2 - 18, `L=${fmt(L)} ${state.lenUnit} (${fmt(deg)}°)`, '#059669', '#10b981');
+      } else if (sPt) {
+        const p2 = w2s(state.pointerX, state.pointerY);
+        ctx.save(); ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 2.5; ctx.setLineDash([7, 5]);
+        ctx.beginPath(); ctx.moveTo(sPt.x, sPt.y); ctx.lineTo(p2.x, p2.y); ctx.stroke(); ctx.restore();
+        const wx1 = n1 ? n1.x : start.x, wy1 = n1 ? n1.y : start.y;
+        const L = Math.hypot(state.pointerX - wx1, state.pointerY - wy1), deg = (Math.atan2(state.pointerY - wy1, state.pointerX - wx1) * 180) / Math.PI;
+        drawPill((sPt.x + p2.x) / 2, (sPt.y + p2.y) / 2 - 18, `L=${fmt(L)} ${state.lenUnit} (${fmt(deg)}°)`, '#2563eb', '#3b82f6');
+      }
+    }
+
+    if (state.results) {
+      if (state.activeView === 'axial') drawDiagram('N', '#0ea5e9', '#ef4444', 0, state.diagScale);
+      else if (state.activeView === 'shear') drawDiagram('V', '#3b82f6', '#ef4444', 0, state.diagScale);
+      else if (state.activeView === 'moment') drawDiagram('M', '#2563eb', '#f43f5e', 0, state.diagScale);
+      else if (state.activeView === 'deflection') drawDeflection(0, pal);
+    }
+    const showLoadsNow = !isSingleDiag || state.showLoadsInSingle;
+    if (showLoadsNow) state.members.forEach(m => drawMemberLoads(m, 0, pal));
+    state.nodes.forEach(n => drawSupport(n, 0, pal, isCleanDiag ? 0.75 : 1));
+    state.nodes.forEach(n => { if (showLoadsNow) drawNodalLoads(n, 0, pal); drawNode(n, 0, isCleanDiag, pal); });
+    if (state.results && state.activeView === 'reactions') drawReactions(0, pal);
+  }
+
+  function renderAllStacked(W, H, pal) {
+    const layers = ['load', 'N', 'V', 'M', 'defl'], bandH = H / layers.length;
+    layers.forEach((key, i) => {
+      const oy = (i + 0.5) * bandH - H / 2;
+      state.members.forEach(m => drawMember(m, oy, key === 'defl', pal, true));
+      state.nodes.forEach(n => drawSupport(n, oy, pal, 0.7));
+      state.nodes.forEach(n => drawNode(n, oy, true, pal));
+      if (key === 'load') drawReactions(oy, pal);
+      else if (key === 'defl') drawDeflection(oy, pal);
+      else drawDiagram(key, '#2563eb', '#f43f5e', oy, state.allDiagScale);
+    });
+  }
+
+  function drawGrid(W, H, pal) {
+    const tl = s2w(0, 0), br = s2w(W, H); ctx.save(); ctx.lineWidth = 1;
+    if (state.gridX * state.scaleX >= 10) for (let x = Math.floor(tl.x / state.gridX) * state.gridX; x <= Math.ceil(br.x / state.gridX) * state.gridX; x += state.gridX) { const p = w2s(x, 0); ctx.strokeStyle = Math.abs(x) < 1e-6 ? pal.gridAxis : pal.grid; ctx.beginPath(); ctx.moveTo(p.x, 0); ctx.lineTo(p.x, H); ctx.stroke(); }
+    if (state.gridY * state.scaleY >= 10) for (let y = Math.floor(br.y / state.gridY) * state.gridY; y <= Math.ceil(tl.y / state.gridY) * state.gridY; y += state.gridY) { const p = w2s(0, y); ctx.strokeStyle = Math.abs(y) < 1e-6 ? pal.gridAxis : pal.grid; ctx.beginPath(); ctx.moveTo(0, p.y); ctx.lineTo(W, p.y); ctx.stroke(); }
+    ctx.restore();
+  }
+
+  function drawMember(m, oy, dashed, pal, cleanMode = false) {
+    const g = getGeom(m), p1 = w2s(g.n1.x, g.n1.y, oy), p2 = w2s(g.n2.x, g.n2.y, oy);
+    const prog = state.memberAnimProgress.has(m.id) ? state.memberAnimProgress.get(m.id) : 1;
+    const ease = 1 - Math.pow(1 - prog, 3);
+    const curX = p1.x + (p2.x - p1.x) * ease, curY = p1.y + (p2.y - p1.y) * ease;
+    const isSel = state.selectedMemberIds.has(m.id), isH = state.hoverMemberId === m.id || state.highlightMemberId === m.id;
+    ctx.save(); ctx.globalAlpha = 0.25 + 0.75 * ease;
+    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(curX, curY); ctx.lineCap = 'round';
+    ctx.strokeStyle = isSel ? pal.memberSel : isH ? pal.memberHover : (dashed ? pal.memberDashed : pal.member);
+    ctx.lineWidth = state.memberStyle === 'solid' ? Math.max(4, state.profileThickness * 0.65) : state.memberWidth;
+    if (dashed) ctx.setLineDash([5, 5]); ctx.stroke(); ctx.setLineDash([]);
+    if (oy === 0 && !cleanMode && (state.showMemId || state.showDim || state.showAngles)) {
+      const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
+      const deg = (Math.atan2(g.dy, g.dx) * 180) / Math.PI, parts = [];
+      if (state.showMemId) parts.push(`M:${m.id}`);
+      if (state.showDim) parts.push(`${fmt(g.L)} ${state.lenUnit}`);
+      if (state.showAngles) parts.push(`${fmt(deg)}°`);
+      drawPill(mx, my - 16, parts.join(' • '), pal.labelBold, 'rgba(148,163,184,0.35)', Math.max(10, state.fontSize - 2));
+    }
+    ctx.restore();
+  }
+
+  function drawNode(n, oy, compact, pal) {
+    const p = w2s(n.x, n.y, oy), isH = state.hoverNodeId === n.id;
+    const isP = (state.pendingStart && state.pendingStart.nodeId === n.id) || state.pendingNodeId === n.id || state.activeNodeId === n.id;
+    const r = compact ? 3.2 : (4.8 * Math.sqrt(state.symbolScale));
+    ctx.save();
+    if (isH || isP) {
+      const pulse = 1 + 0.22 * Math.sin(Date.now() / 180);
+      ctx.beginPath(); ctx.arc(p.x, p.y, (r + 5) * pulse, 0, Math.PI * 2);
+      ctx.strokeStyle = isP ? 'rgba(37, 99, 235, 0.5)' : 'rgba(245, 158, 11, 0.5)';
+      ctx.lineWidth = 2; ctx.stroke();
+    }
+    ctx.beginPath(); ctx.arc(p.x, p.y, isH || isP ? r + 2 : r, 0, Math.PI * 2);
+    ctx.fillStyle = (state.pendingStart && state.pendingStart.nodeId === n.id) ? '#2563eb' : isH ? '#f59e0b' : pal.nodeFill;
+    ctx.strokeStyle = pal.nodeStroke; ctx.lineWidth = 2; ctx.fill(); ctx.stroke();
+    if (!compact && state.showNodeId) { ctx.font = `bold ${Math.max(10, state.fontSize - 2)}px Inter, sans-serif`; ctx.fillStyle = pal.labelBold; ctx.fillText(`N${n.id}`, p.x + r + 5, p.y - r - 2); }
+    ctx.restore();
+  }
+
+  function drawSupport(n, oy, pal, factor = 1) {
+    if (n.support === 'none') return; const p = w2s(n.x, n.y, oy), s = state.symbolScale * factor;
+    ctx.save(); ctx.strokeStyle = pal.supStroke; ctx.fillStyle = pal.supFill; ctx.lineWidth = 2;
+    const h = 15 * s, hw = 12 * s;
+    if (n.support === 'pin') { ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - hw, p.y + h); ctx.lineTo(p.x + hw, p.y + h); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    else if (n.support === 'roller') { ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - hw, p.y + h - 4); ctx.lineTo(p.x + hw, p.y + h - 4); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(p.x, p.y + h, 3.5 * s, 0, Math.PI * 2); ctx.stroke(); }
+    else if (n.support === 'fix') { ctx.fillRect(p.x - hw - 4, p.y, (hw + 4) * 2, 7 * s); ctx.strokeRect(p.x - hw - 4, p.y, (hw + 4) * 2, 7 * s); }
+    ctx.restore();
+  }
+
+  function drawArrow(x1, y1, x2, y2, color, lw = 2) {
+    const a = Math.atan2(y2 - y1, x2 - x1), hl = 7; ctx.save(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - hl * Math.cos(a - Math.PI / 6), y2 - hl * Math.sin(a - Math.PI / 6)); ctx.lineTo(x2 - hl * Math.cos(a + Math.PI / 6), y2 - hl * Math.sin(a + Math.PI / 6)); ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+
+  function drawMemberLoads(m, oy, pal) {
+    const g = getGeom(m), fU = state.forceUnit, lU = state.lenUnit, ls = state.loadScale;
+    for (const ld of m.loads) {
+      const fac = getLoadFactor(ld); if (Math.abs(fac) < 1e-12) continue;
+      const t = Math.max(0, Math.min(g.L, ld.x1 || 0)) / g.L, p = w2s(g.n1.x + g.dx * t, g.n1.y + g.dy * t, oy);
+      if (ld.type === 'point') { drawArrow(p.x, p.y - 32 * ls, p.x, p.y - 5, pal.pointLoad, 2.2); drawPill(p.x, p.y - 42 * ls, `${fmt(ld.P * fac)} ${fU}`, pal.pointLoad); }
+      else if (ld.type === 'uniform') { const pM = w2s((g.n1.x + g.n2.x) / 2, (g.n1.y + g.n2.y) / 2, oy); drawPill(pM.x, pM.y - 28 * ls, `${fmt(ld.w1 * fac)} ${fU}/${lU}`, '#2563eb'); }
+    }
+  }
+
+  function drawNodalLoads(n, oy, pal) {
+    const fac = state.combo[n.loadCase || 'DL'] || 0; if (Math.abs(fac) < 1e-12) return;
+    const p = w2s(n.x, n.y, oy), fU = state.forceUnit;
+    if (Math.abs(n.fy) > 1e-6) { const d = n.fy * fac < 0 ? 1 : -1; drawArrow(p.x, p.y - 28 * d, p.x, p.y - 5 * d, pal.nodalLoad, 2.4); drawPill(p.x, p.y - 40 * d, `Fy=${fmt(n.fy * fac)} ${fU}`, pal.nodalLoad); }
+    if (Math.abs(n.fx) > 1e-6) { const d = n.fx * fac > 0 ? 1 : -1; drawArrow(p.x - 28 * d, p.y, p.x - 5 * d, p.y, pal.nodalLoad, 2.4); drawPill(p.x - 56 * d, p.y, `Fx=${fmt(n.fx * fac)} ${fU}`, pal.nodalLoad); }
+  }
+
+  function drawReactions(oy, pal) {
+    const res = state.results; if (!res) return; const fU = state.forceUnit;
+    state.nodes.forEach(n => {
+      if (n.support === 'none') return;
+      const i = res.idxMap.get(n.id) * 3, rx = res.R[i], ry = res.R[i + 1], mz = res.R[i + 2], p = w2s(n.x, n.y, oy);
+      if (Math.abs(ry) > 0.01) { const d = ry > 0 ? 1 : -1; drawArrow(p.x, p.y + 36 * d, p.x, p.y + 16 * d, pal.reaction, 2.4); drawPill(p.x, p.y + 52 * d, `Ry=${fmt(ry)} ${fU}`, pal.reaction, '#10b981'); }
+      if (Math.abs(rx) > 0.01) { const d = rx > 0 ? 1 : -1; drawArrow(p.x - 36 * d, p.y, p.x - 14 * d, p.y, pal.reaction, 2.4); drawPill(p.x + (d > 0 ? -74 : 74), p.y - 24, `Rx=${fmt(rx)} ${fU}`, pal.reaction, '#10b981'); }
+      if (Math.abs(mz) > 0.01 && n.support === 'fix') drawPill(p.x, p.y + 72, `Mz=${fmt(mz)}`, pal.reaction, '#10b981');
+    });
+  }
+
+  function drawDiagram(key, posCol, negCol, oy, maxPx) {
+    const res = state.results, maxVal = key === 'N' ? res.maxN : key === 'V' ? res.maxV : res.maxM;
+    for (const m of state.members) {
+      const g = getGeom(m), mr = res.memRes[m.id]; if (!mr) continue;
+      const nx = g.s, ny = g.c, sign = key === 'M' ? (state.bmdPosBottom ? 1 : -1) : -1;
+      const ptToS = (xi, val) => { const off = (val / maxVal) * maxPx * sign, p = w2s(g.n1.x + g.dx * xi, g.n1.y + g.dy * xi, oy); return { x: p.x + nx * off, y: p.y + ny * off }; };
+      ctx.save(); ctx.beginPath(); const p0 = w2s(g.n1.x, g.n1.y, oy); ctx.moveTo(p0.x, p0.y);
+      let pk = 0; for (const pt of mr.samples) { const sp = ptToS(pt.xi, pt[key]); ctx.lineTo(sp.x, sp.y); if (Math.abs(pt[key]) > Math.abs(pk)) pk = pt[key]; }
+      const pe = w2s(g.n2.x, g.n2.y, oy); ctx.lineTo(pe.x, pe.y); ctx.closePath();
+      ctx.fillStyle = pk >= 0 ? 'rgba(59,130,246,0.18)' : 'rgba(244,63,94,0.18)'; ctx.strokeStyle = pk >= 0 ? posCol : negCol; ctx.lineWidth = 2.2; ctx.fill(); ctx.stroke(); ctx.restore();
+      if (state.showMax && mr.crit) {
+        const ext = key === 'N' ? mr.crit.extN : key === 'V' ? mr.crit.extV : mr.crit.extM;
+        const sp = ptToS(ext.max.xi, ext.max[key]);
+        drawPill(sp.x, sp.y - 16, `${fmt(ext.max[key])}`, '#059669', '#10b981');
+      }
+    }
+  }
+
+  function drawDeflection(oy, pal) {
+    const res = state.results, fac = state.isAnimating ? Math.sin(state.animPhase) : 1, s = state.deflScale * fac;
+    ctx.save(); ctx.strokeStyle = pal.defl; ctx.lineWidth = 2.8;
+    for (const m of state.members) {
+      const g = getGeom(m), mr = res.memRes[m.id]; if (!mr) continue;
+      ctx.beginPath(); mr.samples.forEach((pt, i) => { const du = g.c * pt.ul - g.s * pt.vl, dv = g.s * pt.ul + g.c * pt.vl, p = w2s(g.n1.x + g.dx * pt.xi + du * s, g.n1.y + g.dy * pt.xi + dv * s, oy); if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); });
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function startAnim() { if (state.isAnimating) return; state.isAnimating = true; document.getElementById('animBtnText').textContent = 'Stop'; const loop = () => { if (!state.isAnimating) return; state.animPhase += 0.08; render(); state.animReqId = requestAnimationFrame(loop); }; loop(); }
+  function stopAnim() { state.isAnimating = false; if (state.animReqId) cancelAnimationFrame(state.animReqId); document.getElementById('animBtnText').textContent = 'Animate'; scheduleRender(); }
+
+  function getPos(e) { const r = canvas.getBoundingClientRect(), cx = e.touches && e.touches[0] ? e.touches[0].clientX : e.clientX, cy = e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY; return { x: cx - r.left, y: cy - r.top }; }
+  function hitNode(sx, sy, tol = 22) { let best = null, bd = tol; for (const n of state.nodes) { const p = w2s(n.x, n.y), d = Math.hypot(p.x - sx, p.y - sy); if (d < bd) { bd = d; best = n; } } return best; }
+  function hitMember(sx, sy, tol = 15) { let best = null, bd = tol; for (const m of state.members) { const g = getGeom(m), p1 = w2s(g.n1.x, g.n1.y), p2 = w2s(g.n2.x, g.n2.y), l2 = (p2.x - p1.x) ** 2 + (p2.y - p1.y) ** 2; let t = l2 === 0 ? 0 : ((sx - p1.x) * (p2.x - p1.x) + (sy - p1.y) * (p2.y - p1.y)) / l2; t = Math.max(0, Math.min(1, t)); const d = Math.hypot(sx - (p1.x + t * (p2.x - p1.x)), sy - (p1.y + t * (p2.y - p1.y))); if (d < bd) { bd = d; best = m; } } return best; }
+  function applyOrtho(basePt, wx, wy) { if (!state.orthoMode || !basePt) return { x: wx, y: wy }; const dx = Math.abs(wx - basePt.x), dy = Math.abs(wy - basePt.y); return dx >= dy ? { x: wx, y: basePt.y } : { x: basePt.x, y: wy }; }
+
+  function openNodeEditModal(n) {
+    state.activeNodeId = n.id; updateStatusBar();
+    state.editTarget = { kind: 'node', id: n.id };
+    document.getElementById('editModalTitle').textContent = `แก้ไขโหนด N${n.id}`;
+    document.getElementById('editModalBody').innerHTML = `
+      <div class="grid grid-cols-2 gap-2">
+        <div><label class="font-semibold">X (${state.lenUnit})</label><input id="edNX" type="number" step="0.1" value="${n.x}" class="surface-alt w-full mt-1 px-2 py-1.5 border rounded-lg font-mono"></div>
+        <div><label class="font-semibold">Y (${state.lenUnit})</label><input id="edNY" type="number" step="0.1" value="${n.y}" class="surface-alt w-full mt-1 px-2 py-1.5 border rounded-lg font-mono"></div>
+      </div>
+      <div><label class="font-semibold">Support</label><select id="edNSup" class="surface-alt w-full mt-1 px-2 py-1.5 border rounded-lg"><option value="none" ${n.support==='none'?'selected':''}>Free</option><option value="pin" ${n.support==='pin'?'selected':''}>Pin</option><option value="roller" ${n.support==='roller'?'selected':''}>Roller</option><option value="fix" ${n.support==='fix'?'selected':''}>Fixed</option></select></div>
+      <div class="grid grid-cols-3 gap-2">
+        <div><label class="font-semibold">Fx</label><input id="edNFx" type="number" step="1" value="${n.fx||0}" class="surface-alt w-full mt-1 px-2 py-1.5 border rounded-lg font-mono"></div>
+        <div><label class="font-semibold">Fy</label><input id="edNFy" type="number" step="1" value="${n.fy||0}" class="surface-alt w-full mt-1 px-2 py-1.5 border rounded-lg font-mono"></div>
+        <div><label class="font-semibold">Mz</label><input id="edNMz" type="number" step="1" value="${n.mz||0}" class="surface-alt w-full mt-1 px-2 py-1.5 border rounded-lg font-mono"></div>
+      </div>`;
+    document.getElementById('editModal').classList.remove('hidden');
+  }
+
+  function openMemberEditModal(m) {
+    state.editTarget = { kind: 'member', id: m.id };
+    const ld = m.loads[0] || { type: 'uniform', w1: 10, x1: 0, x2: getGeom(m).L, loadCase: 'DL' };
+    document.getElementById('editModalTitle').textContent = `แก้ไขคาน M${m.id}`;
+    document.getElementById('editModalBody').innerHTML = `
+      <div class="grid grid-cols-2 gap-2">
+        <div><label class="font-semibold">Type</label><select id="edMType" class="surface-alt w-full mt-1 px-2 py-1.5 border rounded-lg"><option value="rigid" ${m.type==='rigid'?'selected':''}>Rigid Frame</option><option value="pin" ${m.type==='pin'?'selected':''}>Truss (Pin)</option></select></div>
+        <div><label class="font-semibold">ΔT (°C)</label><input id="edMDt" type="number" step="1" value="${m.dT||0}" class="surface-alt w-full mt-1 px-2 py-1.5 border rounded-lg font-mono"></div>
+      </div>
+      <div class="pt-2 border-t font-bold">โหลดบนคาน (Uniform / Point)</div>
+      <div class="grid grid-cols-3 gap-2">
+        <div><label class="font-semibold">Type</label><select id="edLType" class="surface-alt w-full mt-1 px-2 py-1.5 border rounded-lg"><option value="uniform" ${ld.type==='uniform'?'selected':''}>Uniform</option><option value="point" ${ld.type==='point'?'selected':''}>Point</option></select></div>
+        <div><label class="font-semibold">Case</label><select id="edLCase" class="surface-alt w-full mt-1 px-2 py-1.5 border rounded-lg"><option value="DL" ${ld.loadCase==='DL'?'selected':''}>DL</option><option value="LL" ${ld.loadCase==='LL'?'selected':''}>LL</option><option value="WL" ${ld.loadCase==='WL'?'selected':''}>WL</option></select></div>
+        <div><label class="font-semibold">Value</label><input id="edLVal" type="number" step="1" value="${ld.type==='point'?(ld.P||0):(ld.w1||0)}" class="surface-alt w-full mt-1 px-2 py-1.5 border rounded-lg font-mono"></div>
+      </div>`;
+    document.getElementById('editModal').classList.remove('hidden');
+  }
+
+  document.getElementById('btnSaveEdit').onclick = () => {
+    const t = state.editTarget; if (!t) return;
+    if (t.kind === 'node') {
+      const n = getNode(t.id); if (!n) return;
+      n.x = parseFloat(document.getElementById('edNX').value) || 0;
+      n.y = parseFloat(document.getElementById('edNY').value) || 0;
+      n.support = document.getElementById('edNSup').value;
+      n.fx = parseFloat(document.getElementById('edNFx').value) || 0;
+      n.fy = parseFloat(document.getElementById('edNFy').value) || 0;
+      n.mz = parseFloat(document.getElementById('edNMz').value) || 0;
+    } else if (t.kind === 'member') {
+      const m = getMember(t.id); if (!m) return;
+      m.type = document.getElementById('edMType').value;
+      m.hinge1 = m.hinge2 = (m.type === 'pin');
+      m.dT = parseFloat(document.getElementById('edMDt').value) || 0;
+      const lType = document.getElementById('edLType').value, lCase = document.getElementById('edLCase').value, val = parseFloat(document.getElementById('edLVal').value) || 0;
+      const g = getGeom(m);
+      m.loads = val !== 0 ? [{ id: state.nextLoadId++, type: lType, loadCase: lCase, axis: 'global', dir: 'down', P: val, w1: val, w2: val, x1: lType === 'point' ? g.L / 2 : 0, x2: g.L }] : [];
+    }
+    document.getElementById('editModal').classList.add('hidden');
+    state.results = null; saveHistory(); updateStatusBar(); runAnalysis(true);
+  };
+
+  function onDown(e) {
+    if (e.touches && e.touches.length >= 2) {
+      state.isPinching = true; state.dragging = null; state.isPanning = false;
+      state.pendingStart = null; state.pendingNodeId = null; state.pendingDrawSegment = null;
+      updateDrawLengthBar(); scheduleRender(); return;
+    }
+    if (state.isPinching) return;
+    const pos = getPos(e), w = s2w(pos.x, pos.y);
+    let px = snap(w.x, state.snapX), py = snap(w.y, state.snapY);
+    const hn = hitNode(pos.x, pos.y), hm = hn ? null : hitMember(pos.x, pos.y);
+    if (hn) { state.activeNodeId = hn.id; updateStatusBar(); }
+
+    if (state.mode === 'add_node') {
+      addNode(px, py); state.results = null; saveHistory(); updateStatusBar(); showToast(`เพิ่มโหนด N${state.activeNodeId}`); scheduleRender(); return;
+    }
+
+    if (state.mode === 'multiselect' && hm) {
+      if (state.selectedMemberIds.has(hm.id)) state.selectedMemberIds.delete(hm.id);
+      else state.selectedMemberIds.add(hm.id);
+      updateMultiSelectBar(); scheduleRender(); return;
+    }
+
+    if (state.mode === 'member_rigid' || state.mode === 'member_pin') {
+      const mType = state.mode === 'member_pin' ? 'pin' : 'rigid';
+      if (!state.pendingStart) {
+        state.pendingStart = { nodeId: hn ? hn.id : null, x: hn ? hn.x : px, y: hn ? hn.y : py };
+        state.pendingNodeId = hn ? hn.id : null;
+        state.pendingDrawSegment = null;
+        updateDrawLengthBar();
+        showToast('แตะจุดที่ 2 หรือใส่ L แล้วกด "✓ ยืนยันเพิ่ม"');
+      } else {
+        const base = state.pendingStart.nodeId ? getNode(state.pendingStart.nodeId) : state.pendingStart;
+        const o = applyOrtho(base, hn ? hn.x : px, hn ? hn.y : py);
+        if (hn && state.pendingStart.nodeId === hn.id) {
+          state.pendingStart = null; state.pendingNodeId = null; state.pendingDrawSegment = null;
+          updateDrawLengthBar();
+        } else {
+          state.pendingDrawSegment = { x: o.x, y: o.y, targetNodeId: hn ? hn.id : null, memberType: mType };
+          updateDrawLengthBar();
+          showToast('กด "✓ ยืนยันเพิ่ม" เพื่อสร้างชิ้นส่วน');
+        }
+      }
+      scheduleRender(); return;
+    }
+
+    if (state.mode === 'move') {
+      if (hn) { state.dragging = { kind: 'node', id: hn.id, startWX: w.x, startWY: w.y, orig: new Map([[hn.id, { x: hn.x, y: hn.y }]]) }; return; }
+      if (hm) { const n1 = getNode(hm.n1), n2 = getNode(hm.n2); state.dragging = { kind: 'member', id: hm.id, startWX: w.x, startWY: w.y, orig: new Map([[n1.id, { x: n1.x, y: n1.y }], [n2.id, { x: n2.x, y: n2.y }]]) }; return; }
+    } else if (state.mode === 'delete') {
+      if (hm) { state.members = state.members.filter(x => x.id !== hm.id); state.results = null; saveHistory(); updateStatusBar(); scheduleRender(); return; }
+      if (hn) { state.members = state.members.filter(x => x.n1 !== hn.id && x.n2 !== hn.id); state.nodes = state.nodes.filter(x => x.id !== hn.id); state.results = null; saveHistory(); updateStatusBar(); scheduleRender(); return; }
+    } else if (state.mode === 'support' || state.mode === 'nodal_load') {
+      if (hn) { openNodeEditModal(hn); return; }
+    } else if (state.mode === 'member_load' || state.mode === 'hinge' || state.mode === 'rigid') {
+      if (hm) {
+        if (state.mode === 'hinge') { hm.type = 'pin'; hm.hinge1 = hm.hinge2 = true; state.results = null; saveHistory(); showToast(`M${m.id} -> Hinge`); scheduleRender(); return; }
+        if (state.mode === 'rigid') { hm.type = 'rigid'; hm.hinge1 = hm.hinge2 = false; state.results = null; saveHistory(); showToast(`M${hm.id} -> Rigid`); scheduleRender(); return; }
+        openMemberEditModal(hm); return;
+      }
+    } else if (state.mode === 'split' && hm) {
+      state.splitMemberId = hm.id; document.getElementById('splitTitle').textContent = `แบ่งช่วง M${hm.id}`; document.getElementById('splitModal').classList.remove('hidden'); return;
+    }
+
+    state.isPanning = true; state.panSX = pos.x; state.panSY = pos.y; state.camSX = state.camX; state.camSY = state.camY;
+  }
+
+  function onMove(e) {
+    if (state.isPinching) return;
+    const pos = getPos(e), w = s2w(pos.x, pos.y);
+    let px = snap(w.x, state.snapX), py = snap(w.y, state.snapY);
+    if (state.pendingStart) {
+      const base = state.pendingStart.nodeId ? getNode(state.pendingStart.nodeId) : state.pendingStart;
+      const o = applyOrtho(base, px, py); px = o.x; py = o.y;
+    }
+    state.pointerX = px; state.pointerY = py;
+    document.getElementById('statCoord').textContent = `X: ${fmt(px)}, Y: ${fmt(py)} ${state.lenUnit}`;
+    if (state.dragging) {
+      const dx = w.x - state.dragging.startWX, dy = w.y - state.dragging.startWY;
+      state.dragging.orig.forEach((pt, nid) => { const n = getNode(nid); if (!n) return; n.x = snap(pt.x + dx, state.snapX); n.y = snap(pt.y + dy, state.snapY); });
+      state.results = null; scheduleRender(); return;
+    }
+    if (state.isPanning) { state.camX = state.camSX - (pos.x - state.panSX) / state.scaleX; state.camY = state.camSY + (pos.y - state.panSY) / state.scaleY; scheduleRender(); return; }
+    const hn = hitNode(pos.x, pos.y), hm = hn ? null : hitMember(pos.x, pos.y);
+    state.hoverNodeId = hn ? hn.id : null; state.hoverMemberId = hm ? hm.id : null;
+    if (state.pendingStart || state.hoverNodeId || state.hoverMemberId) scheduleRender();
+  }
+
+  function onUp(e) {
+    if (e.touches && e.touches.length === 0) state.isPinching = false;
+    if (state.dragging) { state.dragging = null; saveHistory(); runAnalysis(true); }
+    state.isPanning = false;
+  }
+
+  canvas.addEventListener('mousedown', onDown); canvas.addEventListener('mousemove', onMove); window.addEventListener('mouseup', onUp);
+  canvas.addEventListener('dblclick', e => { const pos = getPos(e); const hn = hitNode(pos.x, pos.y); if (hn) openNodeEditModal(hn); });
+  canvas.addEventListener('touchstart', e => { e.preventDefault(); onDown(e); }, { passive: false });
+  canvas.addEventListener('touchmove', e => { e.preventDefault(); onMove(e); }, { passive: false });
+  canvas.addEventListener('touchend', onUp);
+  canvas.addEventListener('wheel', e => { e.preventDefault(); const z = e.deltaY < 0 ? 1.12 : 0.89; state.scaleX = Math.max(12, Math.min(260, state.scaleX * z)); state.scaleY = Math.max(12, Math.min(260, state.scaleY * z)); scheduleRender(); }, { passive: false });
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      state.pendingStart = null; state.pendingNodeId = null; state.pendingDrawSegment = null;
+      updateDrawLengthBar(); scheduleRender();
+    }
+  });
+
+  function commitPendingDrawSegment() {
+    const seg = state.pendingDrawSegment, start = state.pendingStart;
+    if (!seg || !start) return;
+    let n1 = start.nodeId ? getNode(start.nodeId) : state.nodes.find(n => Math.hypot(n.x - start.x, n.y - start.y) < 1e-3);
+    if (!n1) n1 = getNode(addNode(start.x, start.y));
+    let n2 = seg.targetNodeId ? getNode(seg.targetNodeId) : state.nodes.find(n => n.id !== n1.id && Math.hypot(n.x - seg.x, n.y - seg.y) < 1e-3);
+    if (!n2) n2 = getNode(addNode(seg.x, seg.y));
+    if (n1.id !== n2.id) addMember(n1.id, n2.id, seg.memberType);
+    state.pendingStart = null; state.pendingNodeId = null; state.pendingDrawSegment = null;
+    state.results = null; saveHistory(); updateStatusBar(); showToast('เพิ่มชิ้นส่วนแล้ว'); scheduleRender();
+  }
+
+  document.getElementById('btnApplyDrawLength').onclick = () => {
+    const start = state.pendingStart; if (!start) return;
+    const L = parseFloat(document.getElementById('inpDrawLength').value); if (!L || L <= 0) return;
+    const n1 = start.nodeId ? getNode(start.nodeId) : null;
+    const wx1 = n1 ? n1.x : start.x, wy1 = n1 ? n1.y : start.y;
+    let ang = Math.atan2(state.pointerY - wy1, state.pointerX - wx1);
+    if (state.orthoMode) ang = Math.round(ang / (Math.PI / 2)) * (Math.PI / 2);
+    state.pendingDrawSegment = { x: snap(wx1 + L * Math.cos(ang), state.snapX), y: snap(wy1 + L * Math.sin(ang), state.snapY), targetNodeId: null, memberType: state.mode === 'member_pin' ? 'pin' : 'rigid' };
+    updateDrawLengthBar(); scheduleRender();
+  };
+  document.getElementById('btnConfirmDrawMember').onclick = commitPendingDrawSegment;
+  document.getElementById('btnCancelDrawMember').onclick = () => { state.pendingStart = null; state.pendingNodeId = null; state.pendingDrawSegment = null; updateDrawLengthBar(); scheduleRender(); };
+
+  // Quick canvas bar & right panel wiring
+  document.querySelectorAll('.qtool').forEach(b => b.onclick = () => {
+    state.mode = b.dataset.qmode; state.pendingStart = null; state.pendingNodeId = null; state.pendingDrawSegment = null;
+    document.querySelectorAll('.qtool').forEach(x => { x.classList.toggle('bg-blue-600', x === b); x.classList.toggle('text-white', x === b); x.classList.toggle('font-bold', x === b); });
+    updateStatusBar(); scheduleRender();
+  });
+  document.getElementById('btnQuickFit').onclick = fitView;
+  document.getElementById('selQuickTemplate').onchange = e => { if (e.target.value) { loadTemplate(e.target.value); e.target.value = ''; } };
+  document.querySelectorAll('.qsup').forEach(b => b.onclick = () => {
+    const n = getNode(state.activeNodeId); if (!n) { showToast('เลือกโหนดก่อน'); return; }
+    n.support = b.dataset.qsup; state.results = null; saveHistory(); runAnalysis(true);
+  });
+  document.getElementById('btnApplyQuickLoad').onclick = () => {
+    const n = getNode(state.activeNodeId); if (!n) { showToast('เลือกโหนดก่อน'); return; }
+    n.fx = parseFloat(document.getElementById('qFx').value) || 0;
+    n.fy = parseFloat(document.getElementById('qFy').value) || 0;
+    n.mz = parseFloat(document.getElementById('qMz').value) || 0;
+    state.results = null; saveHistory(); runAnalysis(true);
+  };
+
+  // Split modal
+  document.getElementById('btnConfirmSplit').onclick = () => {
+    const m = getMember(state.splitMemberId); if (!m) return;
+    const mode = document.querySelector('input[name="splitMode"]:checked')?.value || 'half';
+    const n1 = getNode(m.n1), n2 = getNode(m.n2);
+    const parts = mode === 'equalN' ? Math.max(2, Math.min(20, parseInt(document.getElementById('inpSplitN').value, 10) || 2)) : 2;
+    const pts = [n1];
+    for (let i = 1; i < parts; i++) { const t = i / parts; pts.push(getNode(addNode(n1.x + (n2.x - n1.x) * t, n1.y + (n2.y - n1.y) * t))); }
+    pts.push(n2);
+    state.members = state.members.filter(x => x.id !== m.id);
+    for (let i = 0; i < pts.length - 1; i++) addMember(pts[i].id, pts[i + 1].id, m.type, m.E, m.A, m.I);
+    document.getElementById('splitModal').classList.add('hidden');
+    state.results = null; saveHistory(); updateStatusBar(); runAnalysis(true);
+  };
+
+  // Multi-select actions
+  document.getElementById('btnMultiDelete').onclick = () => { state.members = state.members.filter(m => !state.selectedMemberIds.has(m.id)); state.selectedMemberIds.clear(); state.results = null; saveHistory(); updateStatusBar(); scheduleRender(); };
+  document.getElementById('btnMultiClear').onclick = () => { state.selectedMemberIds.clear(); updateMultiSelectBar(); scheduleRender(); };
+  document.getElementById('btnMultiTypeRigid').onclick = () => { state.members.forEach(m => { if (state.selectedMemberIds.has(m.id)) { m.type = 'rigid'; m.hinge1 = m.hinge2 = false; } }); state.results = null; saveHistory(); scheduleRender(); };
+  document.getElementById('btnMultiTypePin').onclick = () => { state.members.forEach(m => { if (state.selectedMemberIds.has(m.id)) { m.type = 'pin'; m.hinge1 = m.hinge2 = true; } }); state.results = null; saveHistory(); scheduleRender(); };
+
+  // Results & Matrix & Settings
+  document.getElementById('btnToggleResults').onclick = () => { const p = document.getElementById('resultsPanel'); p.classList.toggle('hidden'); if (!p.classList.contains('hidden')) renderResultsTable(); resizeCanvas(); };
+  document.getElementById('btnCloseResults').onclick = () => { document.getElementById('resultsPanel').classList.add('hidden'); resizeCanvas(); };
+  document.querySelectorAll('.rtab').forEach(b => b.onclick = () => { state.activeResultsTab = b.dataset.rtab; document.querySelectorAll('.rtab').forEach(x => { x.classList.toggle('border-blue-600', x === b); x.classList.toggle('text-blue-500', x === b); }); renderResultsTable(); });
+  document.getElementById('btnMatrixViewer').onclick = () => {
+    const sel = document.getElementById('selMatrixMember');
+    sel.innerHTML = state.members.map(m => `<option value="${m.id}">M${m.id}</option>`).join('');
+    const res = state.results || solveForCombo(state.combo);
+    const m = getMember(parseInt(sel.value, 10)) || state.members[0];
+    const mr = res?.memRes[m?.id];
+    document.getElementById('matrixContent').textContent = mr ? mr.kl.map(r => r.map(v => v.toExponential(2)).join('  ')).join('\n') : 'ไม่มีข้อมูลเมตริกซ์';
+    document.getElementById('matrixModal').classList.remove('hidden');
+  };
+  document.getElementById('btnSettings').onclick = () => {
+    document.getElementById('inpGridX').value = state.gridX; document.getElementById('inpGridY').value = state.gridY;
+    document.getElementById('inpSnapX').value = state.snapX; document.getElementById('inpSnapY').value = state.snapY;
+    document.getElementById('chkShowGrid').checked = state.showGrid; document.getElementById('chkShowNodeId').checked = state.showNodeId;
+    document.getElementById('chkShowMemId').checked = state.showMemId; document.getElementById('chkShowDim').checked = state.showDim;
+    document.getElementById('chkShowAngles').checked = state.showAngles; document.getElementById('chkOrthoMode').checked = state.orthoMode;
+    document.getElementById('chkShowMax').checked = state.showMax; document.getElementById('chkBmdPosBottom').checked = state.bmdPosBottom;
+    document.getElementById('settingsModal').classList.remove('hidden');
+  };
+  document.getElementById('btnApplySettings').onclick = () => {
+    state.gridX = parseFloat(document.getElementById('inpGridX').value) || 1;
+    state.gridY = parseFloat(document.getElementById('inpGridY').value) || 1;
+    state.snapX = parseFloat(document.getElementById('inpSnapX').value) || 0.5;
+    state.snapY = parseFloat(document.getElementById('inpSnapY').value) || 0.5;
+    state.showGrid = document.getElementById('chkShowGrid').checked;
+    state.showNodeId = document.getElementById('chkShowNodeId').checked;
+    state.showMemId = document.getElementById('chkShowMemId').checked;
+    state.showDim = document.getElementById('chkShowDim').checked;
+    state.showAngles = document.getElementById('chkShowAngles').checked;
+    state.orthoMode = document.getElementById('chkOrthoMode').checked;
+    state.showMax = document.getElementById('chkShowMax').checked;
+    state.bmdPosBottom = document.getElementById('chkBmdPosBottom').checked;
+    savePrefs(); syncOrthoAnglesUI(); updateStatusBar();
+    document.getElementById('settingsModal').classList.add('hidden'); scheduleRender();
+  };
+
+  // JSON Save / Load / Export PNG / Print
+  function exportJson() {
+    const blob = new Blob([JSON.stringify({ nodes: state.nodes, members: state.members, combo: state.combo, decimals: state.decimals }, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'hongte-structor.json'; a.click();
+  }
+  document.getElementById('btnSaveJson').onclick = exportJson;
+  document.getElementById('btnExportJson2').onclick = exportJson;
+  const triggerLoadJson = () => document.getElementById('fileLoadJson').click();
+  document.getElementById('btnLoadJson').onclick = triggerLoadJson;
+  document.getElementById('btnImportJson2').onclick = triggerLoadJson;
+  document.getElementById('fileLoadJson').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      try {
+        const d = JSON.parse(rd.result);
+        state.nodes = d.nodes || []; state.members = d.members || [];
+        if (d.combo) state.combo = d.combo;
+        state.nextNodeId = Math.max(1, ...state.nodes.map(n => n.id + 1));
+        state.nextMemberId = Math.max(1, ...state.members.map(m => m.id + 1));
+        state.results = null; saveHistory(); updateStatusBar(); fitView(); runAnalysis(true);
+      } catch (_) { showToast('ไฟล์ JSON ไม่ถูกต้อง'); }
+    };
+    rd.readAsText(f);
+  };
+  document.getElementById('btnExportPng').onclick = () => {
+    document.getElementById('exportPreviewImg').src = canvas.toDataURL('image/png');
+    document.getElementById('exportImgModal').classList.remove('hidden');
+  };
+  document.getElementById('btnDownloadExportImg').onclick = () => {
+    const a = document.createElement('a'); a.href = canvas.toDataURL('image/png'); a.download = 'hongte-structor.png'; a.click();
+  };
+  document.getElementById('btnPrintReport').onclick = () => {
+    document.getElementById('printReportView').innerHTML = `<h1 style="font-size:20px;font-weight:700">Hongte Structor Pro max - Structural Report</h1><p>Nodes: ${state.nodes.length}, Members: ${state.members.length}</p><img src="${canvas.toDataURL('image/png')}" style="width:100%;border:1px solid #cbd5e1;margin-top:12px">`;
+    window.print();
+  };
+
+  // Toolbar & decimal (0..10) wiring
+  document.querySelectorAll('.tool-btn').forEach(b => b.onclick = () => { state.mode = b.dataset.mode; state.pendingStart = null; state.pendingNodeId = null; state.pendingDrawSegment = null; document.querySelectorAll('.tool-btn').forEach(x => x.classList.toggle('active', x === b)); updateStatusBar(); scheduleRender(); });
+  document.querySelectorAll('.view-btn').forEach(b => b.onclick = () => { const v = b.dataset.view; if (v !== 'model' && !state.results && !runAnalysis()) return; state.activeView = v; updateViewButtons(); scheduleRender(); });
+  document.getElementById('btnAnalyzeTop').onclick = () => runAnalysis(false);
+  document.getElementById('btnWizard').onclick = () => document.getElementById('wizardModal').classList.remove('hidden');
+  document.getElementById('btnClear').onclick = () => loadTemplate('clear');
+  document.querySelectorAll('#wizardModal [data-tpl]').forEach(b => b.onclick = () => { loadTemplate(b.dataset.tpl); document.getElementById('wizardModal').classList.add('hidden'); });
+  document.getElementById('btnOrtho').onclick = () => { state.orthoMode = !state.orthoMode; syncOrthoAnglesUI(); savePrefs(); };
+  document.getElementById('btnAngles').onclick = () => { state.showAngles = !state.showAngles; syncOrthoAnglesUI(); savePrefs(); scheduleRender(); };
+  document.getElementById('btnToggleMemStyle').onclick = () => { state.memberStyle = state.memberStyle === 'solid' ? 'line' : 'solid'; syncMemStyleUI(); savePrefs(); scheduleRender(); };
+  document.getElementById('btnUndo').onclick = undo; document.getElementById('btnRedo').onclick = redo;
+  document.getElementById('btnQuickTheme').onclick = () => applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+  document.getElementById('btnLang').onclick = () => applyLang(state.lang === 'th' ? 'en' : 'th');
+  document.getElementById('btnDecMinus').onclick = () => { state.decimals = Math.max(0, state.decimals - 1); savePrefs(); showToast(`ทศนิยม ${state.decimals} ตำแหน่ง`); scheduleRender(); };
+  document.getElementById('btnDecPlus').onclick = () => { state.decimals = Math.min(MAX_DECIMALS, state.decimals + 1); savePrefs(); showToast(`ทศนิยม ${state.decimals} ตำแหน่ง (สูงสุด 10)`); scheduleRender(); };
+  document.getElementById('btnAnimate').onclick = () => state.isAnimating ? stopAnim() : startAnim();
+  document.getElementById('btnZoomIn').onclick = () => { state.scaleX *= 1.2; state.scaleY *= 1.2; scheduleRender(); };
+  document.getElementById('btnZoomOut').onclick = () => { state.scaleX /= 1.2; state.scaleY /= 1.2; scheduleRender(); };
+  document.getElementById('btnFit').onclick = fitView;
+  document.getElementById('btnToggleSidePanel').onclick = () => document.getElementById('rightPanel').classList.toggle('hidden');
+  document.getElementById('btnCloseRightPanel').onclick = () => document.getElementById('rightPanel').classList.add('hidden');
+  document.getElementById('btnComboModal').onclick = () => document.getElementById('comboModal').classList.remove('hidden');
+  document.getElementById('btnApplyCombo').onclick = () => {
+    state.combo = { DL: parseFloat(document.getElementById('cmbDL').value)||0, LL: parseFloat(document.getElementById('cmbLL').value)||0, WL: parseFloat(document.getElementById('cmbWL').value)||0, EQ: parseFloat(document.getElementById('cmbEQ').value)||0, T: parseFloat(document.getElementById('cmbT').value)||0 };
+    state.selfWeightEnabled = document.getElementById('chkSelfWeight').checked;
+    document.getElementById('comboModal').classList.add('hidden'); updateComboBadge(); runAnalysis(false);
+  };
+  document.getElementById('btnSectionLib').onclick = () => document.getElementById('sectionModal').classList.remove('hidden');
+  document.querySelectorAll('.sec-preset').forEach(b => b.onclick = () => {
+    const [A, I] = b.dataset.sec.split(',').map(Number);
+    state.members.forEach(m => { m.A = A; m.I = I; });
+    document.getElementById('sectionModal').classList.add('hidden');
+    state.results = null; saveHistory(); runAnalysis(true); showToast('อัปเดตหน้าตัดแล้ว');
+  });
+  document.getElementById('btnToggleBmdSign').onclick = () => { state.bmdPosBottom = !state.bmdPosBottom; document.getElementById('btnToggleBmdSign').textContent = state.bmdPosBottom ? 'BMD: +M ล่าง' : 'BMD: +M บน'; scheduleRender(); };
+  document.getElementById('btnToggleDiagramLoads').onclick = () => { state.showLoadsInSingle = !state.showLoadsInSingle; document.getElementById('btnToggleDiagramLoads').textContent = state.showLoadsInSingle ? 'โหลดบนกราฟ: เปิด' : 'โหลดบนกราฟ: ปิด'; scheduleRender(); };
+  document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => document.getElementById(b.dataset.close).classList.add('hidden'));
+  window.addEventListener('resize', resizeCanvas);
+
+  loadPrefs(); loadTemplate('beam3'); resizeCanvas();
+})();
+</script>
+</body>
+</html>
